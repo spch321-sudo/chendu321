@@ -9,7 +9,7 @@
    　　只清「自己前綴」（chendu321-zht-）的快取，絕不誤刪另一個 App 的離線內容。
    ============================================================ */
 var PREFIX  = "chendu321-zht-";
-var VERSION = "v73-xz1103-au1103-xzm1103-qs1105-lead1105b-rf1105-fw1105-cs1109-ac1111-lg1111-vd1113-ko1126-ja1126-pl1127";
+var VERSION = "v73-xz1103-au1103-xzm1103-qs1105-lead1105b-rf1105-fw1105-cs1109-ac1111-lg1111-vd1113-ko1126-ja1126-pl1127-id1127-ceb1127";
 var CACHE   = PREFIX + VERSION;
 
 var SHELL = [
@@ -23,10 +23,18 @@ var SHELL = [
   "./en.html",
   "./ko.html",
   "./ja.html",
+  "./id.html",
+  "./ceb.html",
   "./xz2-ko.js",
   "./xz2-ja.js",
   "./xzm-ko.js",
   "./xzm-ja.js",
+  "./xz2-id.js",
+  "./xz2-ceb.js",
+  "./xzm-id.js",
+  "./xzm-ceb.js",
+  "./manifest-id.webmanifest",
+  "./manifest-ceb.webmanifest",
   "./manifest-ko.webmanifest",
   "./manifest-ja.webmanifest",
   "./manifest-sc.webmanifest",

@@ -1,5 +1,11 @@
 # chendu321
 
+## v73-…-pl1127-id1127-ceb1127（新增印尼語、宿霧語版）
+- 新增 `id.html`（Renungan Pagi 321，印尼語）與 `ceb.html`（Buntag nga Pagbasa 321，宿霧語 Cebuano）：174 課、321 書本、介面全部翻成該語言；經文取自互動聖經的 AYT（印尼）與 Door43 Balaan nga Bibliya ULB（宿霧）。七個頁面的切換列統一為「繁／简／EN／한／日／ID／CEB」，`?lang321=id|ceb` 會開對應頁面；並讀語言選單加入 ID、CEB。
+- 小智 AI 系統提示維持英文並加上回答語言指示；朗讀印尼語用 id-ID Ardi／Gadis，宿霧語暫用菲律賓語 fil-PH Angelo／Blessica（沒有宿霧語專用語音）。各頁存檔 key 獨立。
+- 翻譯為 AI 產出，尚未經母語者校閱；宿霧語用字（如「本位」「神權」）與耶穌拼法（引文 Jesus、行文 Hesus）有不一致。未在真機測試。
+- 授權：AYT 為 CC BY-NC（非商業、需標示出處）；ULB 為 CC BY-SA。
+
 ## v73-…-ko1126-ja1126-pl1127（並讀可選語言）
 - 課文逐句並讀不再只有中英：每頁（繁／简／EN／한／日）的並讀列都有語言選單，可從另外四種語言任選一種與本頁語言並讀；選擇存 localStorage `cpar321lang`（預設：繁／简／韓／日頁並讀英文，英文頁並讀繁體）。開關仍是 `cpar321`。
 - 韓、日頁也恢復並讀。並讀用的另一語言頁在第一次選用時才下載（約 2 MB），之後走快取。

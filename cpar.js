@@ -8,21 +8,25 @@
   if (window.CPAR321) return;
   if (typeof state === 'undefined' || typeof render !== 'function' || typeof LESSONS === 'undefined') return;
   var P = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  var LN = P.indexOf('en.html') === 0 ? 'en' : P.indexOf('sc.html') === 0 ? 'sc' : P.indexOf('ko.html') === 0 ? 'ko' : P.indexOf('ja.html') === 0 ? 'ja' : 'tc';
+  var LN = P.indexOf('en.html') === 0 ? 'en' : P.indexOf('sc.html') === 0 ? 'sc' : P.indexOf('ko.html') === 0 ? 'ko' : P.indexOf('ja.html') === 0 ? 'ja' : P.indexOf('id.html') === 0 ? 'id' : P.indexOf('ceb.html') === 0 ? 'ceb' : 'tc';
   /* 語言表：file 課文來源頁、attr lang 屬性、cjk 無空格文字（切句用 。！？，長度用字數）、name 自己的名稱 */
   var LG = {
     tc: { file: 'index.html', attr: 'zh-Hant', cjk: true, name: '繁體中文' },
     sc: { file: 'sc.html', attr: 'zh-Hans', cjk: true, name: '简体中文' },
     en: { file: 'en.html', attr: 'en', cjk: false, name: 'English' },
     ko: { file: 'ko.html', attr: 'ko', cjk: false, name: '한국어' },
-    ja: { file: 'ja.html', attr: 'ja', cjk: true, name: '日本語' }
+    ja: { file: 'ja.html', attr: 'ja', cjk: true, name: '日本語' },
+    id: { file: 'id.html', attr: 'id', cjk: false, name: 'Bahasa Indonesia' },
+    ceb: { file: 'ceb.html', attr: 'ceb', cjk: false, name: 'Cebuano' }
   };
-  var ORDER = ['tc', 'sc', 'en', 'ko', 'ja'];
+  var ORDER = ['tc', 'sc', 'en', 'ko', 'ja', 'id', 'ceb'];
   var STR = {
     tc: { btn: '並讀', on: '開', off: '關', loading: '並讀內容載入中…', fail: '並讀內容載入失敗，請檢查網路', pick: '並讀語言' },
     sc: { btn: '并读', on: '开', off: '关', loading: '并读内容载入中…', fail: '并读内容载入失败，请检查网络', pick: '并读语言' },
     en: { btn: 'Parallel', on: 'On', off: 'Off', loading: 'Loading the parallel text…', fail: 'Couldn’t load the parallel text — check your connection', pick: 'Language' },
     ko: { btn: '병행 읽기', on: '켜짐', off: '꺼짐', loading: '병행 본문을 불러오는 중…', fail: '병행 본문을 불러오지 못했습니다. 네트워크를 확인하세요', pick: '언어' },
+    id: { btn: 'Paralel', on: 'Aktif', off: 'Mati', loading: 'Memuat teks paralel…', fail: 'Gagal memuat teks paralel — periksa koneksi Anda', pick: 'Bahasa' },
+    ceb: { btn: 'Susama', on: 'Naka-on', off: 'Naka-off', loading: 'Gikarga ang susamang teksto…', fail: 'Dili makarga ang susamang teksto — susiha ang imong koneksyon', pick: 'Pinulongan' },
     ja: { btn: '併読', on: 'オン', off: 'オフ', loading: '併読の本文を読み込み中…', fail: '併読の本文を読み込めませんでした。通信を確認してください', pick: '言語' }
   };
   function T(k) { return STR[LN][k]; }
