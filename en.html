@@ -21804,7 +21804,50 @@ var SAGE321 = (function () {
     return acc + piece;
   }
 
-  function post(sys, msgs, cb) {
+  var STREAM_OK = typeof ReadableStream === 'function' && typeof TextDecoder === 'function' && typeof Response !== 'undefined' && !!Response.prototype && ('body' in Response.prototype);
+  /* 串流（邊收邊顯示）：Worker 回 text/event-stream 就逐段讀；回 JSON 時由 post() 走原本路徑 */
+  function xzSSE(resp, onDelta, idleMs, ctrl) {
+    var rd = resp.body.getReader(), dec = new TextDecoder('utf-8');
+    var buf = '', out = '', stop = '', err = '', cut = false, idle = 0;
+    function arm() {
+      clearTimeout(idle);
+      idle = setTimeout(function () { cut = true; try { if (ctrl) ctrl.abort(); else rd.cancel(); } catch (e) {} }, idleMs);
+    }
+    function eat(blk) {
+      var ls = blk.split(/\r?\n/), i;
+      for (i = 0; i < ls.length; i++) {
+        if (ls[i].indexOf('data:') !== 0) continue;
+        var j = null;
+        try { j = JSON.parse(ls[i].slice(5).replace(/^\s+/, '')); } catch (e) { continue; }
+        if (!j) continue;
+        if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta' && j.delta.text) {
+          out += j.delta.text;
+          try { onDelta(out); } catch (e) {}
+        } else if (j.type === 'message_delta' && j.delta && j.delta.stop_reason) stop = j.delta.stop_reason;
+        else if (j.type === 'error') err = (j.error && j.error.message) || 'stream error';
+      }
+    }
+    return new Promise(function (resolve) {
+      function end() { clearTimeout(idle); resolve({ out: out, stop: stop, err: err, cut: cut }); }
+      function pump() {
+        rd.read().then(function (x) {
+          if (x.done) { if (buf.replace(/\s+/g, '')) eat(buf); return end(); }
+          arm();
+          buf += dec.decode(x.value, { stream: true });
+          var k;
+          while ((k = buf.search(/\r?\n\r?\n/)) >= 0) {
+            var blk = buf.slice(0, k);
+            buf = buf.slice(k).replace(/^\r?\n\r?\n/, '');
+            eat(blk);
+          }
+          pump();
+        }, function () { cut = true; end(); });
+      }
+      arm(); pump();
+    });
+  }
+
+  function post(sys, msgs, cb, onDelta) {
     var ctrl = null, timer = null, done = false;
     try { if (window.AbortController) ctrl = new AbortController(); } catch (e) {}
     if (ctrl) timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, C.timeoutMs);
@@ -21817,11 +21860,23 @@ var SAGE321 = (function () {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: ctrl ? ctrl.signal : undefined,
-      body: JSON.stringify({ model: C.model, max_tokens: (typeof C.maxTokens === 'function' ? C.maxTokens() : C.maxTokens), system: sys, messages: msgs })
+      body: JSON.stringify({ model: C.model, max_tokens: (typeof C.maxTokens === 'function' ? C.maxTokens() : C.maxTokens), system: sys, messages: msgs, stream: (onDelta && STREAM_OK) ? true : undefined })
     }).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
+      var ct = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
+      if (onDelta && STREAM_OK && /text\/event-stream/i.test(ct) && res.body && res.body.getReader) {
+        if (timer) { clearTimeout(timer); timer = null; }   // 已開始收字：改由「閒置 30 秒」把關
+        return xzSSE(res, onDelta, 30000, ctrl).then(function (g) { return { __sse: g }; });
+      }
       return res.json();
     }).then(function (data) {
+      if (data && data.__sse) {
+        var g = data.__sse, o = String(g.out || '').replace(/^\s+|\s+$/g, '');
+        if (!o) { if (!done) { done = true; post(sys, msgs, cb); } return; }   // 空串流：改用非串流再試一次
+        if (window.__t2s) { try { o = window.__t2s(o); } catch (e) {} }
+        fin(o, '', (g.cut || g.err) ? 'max_tokens' : (g.stop || ''));        // 中途斷線：當作被截斷，交給「接著寫完」
+        return;
+      }
       var t = '';
       if (data && data.content && data.content.length) {
         t = data.content.filter(function (b) { return !b.type || b.type === 'text'; })
@@ -21864,14 +21919,47 @@ var SAGE321 = (function () {
     var sys = (C.system ? C.system() : '');
     if (C.sysExtra) { try { sys += C.sysExtra() || ''; } catch (e) {} }
     var m = null, n = 0;
+    var live = { on: false, seen: false, t: 0 };
+    function liveShow() {
+      var i = XZ.msgs.indexOf(m);
+      if (i < 0) return;
+      if (!live.on) {
+        var first = !live.seen;
+        live.on = true; live.seen = true;
+        draw(true);
+        if (first) setTimeout(function () {
+          var b = document.getElementById('xzb'), e = document.getElementById('xzm' + XZ.msgs.indexOf(m)) || document.getElementById('gxxzm' + XZ.msgs.indexOf(m));
+          if (b && e) { try { b.scrollTop += e.getBoundingClientRect().top - b.getBoundingClientRect().top - 8; } catch (x) {} }
+        }, 70);
+        return;
+      }
+      if (live.t) return;
+      live.t = setTimeout(function () {
+        live.t = 0;
+        var j = XZ.msgs.indexOf(m);
+        if (j < 0) return;
+        var el = document.querySelector('#xzm' + j + ' .xzt, #gxxzm' + j + ' .xzt');
+        if (el) el.innerHTML = link(body(m.text));
+      }, 100);
+    }
+    function onLive(base) {
+      return function (part) {
+        if (window.__t2s) { try { part = window.__t2s(part); } catch (e) {} }
+        var txt = base ? join(base, part) : part;
+        if (!txt) return;
+        if (!m) m = push('assistant', txt, { cont: true, live: true });
+        else { m.text = txt; m.live = true; }
+        liveShow();
+      };
+    }
 
     function finish(acc, why) {
-      if (m) XZ.msgs.splice(XZ.msgs.indexOf(m), 1);
+      if (m) { var mi = XZ.msgs.indexOf(m); if (mi >= 0) XZ.msgs.splice(mi, 1); }
       if (acc) push('assistant', acc, { ok: true });
       else push('assistant', (why === 'slow' ? L('slow') : (why ? L('down') : L('empty'))) + '\n' + L('comfort'));
       XZ.busy = false;
       foldOld();
-      draw();
+      draw(live.seen ? true : undefined);
     }
     function step(acc, why, stop) {
       if (!acc) return finish('', why);
@@ -21879,14 +21967,15 @@ var SAGE321 = (function () {
       if (!tr || n >= (tr === 'sure' ? C.maxCont : 1)) return finish(acc, '');
       n++;
       if (!m) m = push('assistant', acc, { cont: true }); else m.text = acc;
-      draw();
+      m.live = false; live.on = false;
+      draw(live.seen ? true : undefined);
       post(sys, hist.concat([{ role: 'assistant', content: acc }, { role: 'user', content: L('contAsk') }]),
         function (out, w2, st2) {
           if (!out) return finish(acc, '');
           step(join(acc, out), '', st2);
-        });
+        }, onLive(acc));
     }
-    post(sys, hist, function (out, why, stop) { step(out, why, stop); });
+    post(sys, hist, function (out, why, stop) { step(out, why, stop); }, onLive(''));
   }
 
   /* ── 收藏、刪除、分享 ─────────────────────────────────────────── */
@@ -21980,7 +22069,7 @@ var SAGE321 = (function () {
     }
     if (m.cont) {
       return '<div class="xzm assistant" id="gxxzm' + i + '"><div class="xzt">' + link(body(m.text)) + '</div>' +
-        '<div class="xzcont">' + esc(L('cont')) + '</div></div>';
+        (m.live ? '' : '<div class="xzcont">' + esc(L('cont')) + '</div>') + '</div>';
     }
     var long = isLong(m);
     var col = long && m.col !== false;
