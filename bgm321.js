@@ -4,8 +4,10 @@
    iPhone 的網頁不能調 <audio>.volume，所以 iPhone 改走 Web Audio 增益節點（在按下朗讀的那一下建立，與讀經音樂 App 相同）。 */
 (function(){
 "use strict";
-var SC=document.documentElement.lang==="zh-Hans";
-function T(a,b){return SC?b:a;}
+var SC=false;
+function lg(){ var l=(document.documentElement.lang||"").toLowerCase(); SC=(l==="zh-hans"||l==="zh-cn"||l==="zh-sg"); return /^zh/.test(l)||!l; }
+lg();
+function T(a,b){lg();return SC?b:a;}
 var BASE="https://spch321-sudo.github.io/bible/";
 var DATA=[[["m39.mp3","起初","起初"],["m40.mp3","虹在雲彩中","虹在云彩中"],["m41.mp3","往我指示你的地去","往我指示你的地去"],["m42.mp3","神的意思原是好的","神的意思原是好的"],["m43.mp3","我也聽見了","我也听见了"],["m44.mp3","只管靜默","只管静默"],["m45.mp3","如鷹背在翅膀上","如鹰背在翅膀上"],["m46.mp3","住在他們中間","住在他们中间"],["m47.mp3","馨香的祭","馨香的祭"],["m48.mp3","親近","亲近"],["m49.mp3","你們要聖潔","你们要圣洁"],["m50.mp3","禧年的角聲","禧年的角声"],["m51.mp3","願耶和華賜福給你","愿耶和华赐福给你"],["m52.mp3","耶和華若喜悅我們","耶和华若喜悦我们"],["m53.mp3","一望就活","一望就活"],["m54.mp3","約旦河邊","约旦河边"],["m55.mp3","如同人撫養兒子","如同人抚养儿子"],["m56.mp3","以色列啊你要聽","以色列啊你要听"],["m57.mp3","在神面前歡樂","在神面前欢乐"],["m58.mp3","永久的膀臂","永久的膀臂"]],[["m59.mp3","剛強壯膽","刚强壮胆"],["m60.mp3","第七日","第七日"],["m61.mp3","一句也沒有落空","一句也没有落空"],["m62.mp3","至於我和我家","至于我和我家"],["m63.mp3","興起拯救的人","兴起拯救的人"],["m64.mp3","大能的勇士","大能的勇士"],["m65.mp3","求你眷念我","求你眷念我"],["m66.mp3","那時沒有王","那时没有王"],["m67.mp3","你的神就是我的神","你的神就是我的神"],["m68.mp3","翅膀下","翅膀下"],["m69.mp3","不要懼怕","不要惧怕"],["m70.mp3","沒有撇下你","没有撇下你"],["m71.mp3","請說，僕人敬聽","请说，仆人敬听"],["m72.mp3","耶和華是看內心","耶和华是看内心"],["m73.mp3","靠著耶和華的名","靠著耶和华的名"],["m74.mp3","心裡堅固","心里坚固"],["m75.mp3","在耶和華面前","在耶和华面前"],["m76.mp3","你的國必永遠堅立","你的国必永远坚立"],["m77.mp3","我得罪耶和華了","我得罪耶和华了"],["m78.mp3","我的巖石","我的岩石"]]];
 var SERIES=[
@@ -86,14 +88,31 @@ function onEnded(){
   refresh();
 }
 function reading(){
-  try{ return !!(spk&&spk.active&&!spk.paused&&/^(lesson|book)/.test(String(spk.curId||""))); }catch(e){ return false; }
+  try{
+    if(!lg()) return false;
+    var sp=(typeof spk!=="undefined")?spk:window.spk; if(!sp) return false;
+    if(sp.active!==undefined) return !!(sp.active&&!sp.paused&&/^(lesson|book)/.test(String(sp.curId||"")));   /* 晨讀321 型 */
+    return !!(sp.on&&!sp.paused&&!sp.abort);                                                                 /* 互動聖經／講義型 */
+  }catch(e){ return false; }
+}
+/* 沒有自己的設定入口的 App：朗讀中浮出一顆 🎵 小按鈕 */
+var fab=null;
+function fabSync(){
+  var show=cfg.on&&reading()&&!panel&&!document.getElementById("spk-stopbar");
+  if(show&&!fab){
+    fab=document.createElement("button"); fab.id="bgm-fab"; fab.textContent="🎵";
+    fab.setAttribute("aria-label",T("朗讀背景音樂","朗读背景音乐"));
+    fab.style.cssText="position:fixed;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:99998;width:46px;height:46px;border-radius:50%;border:0;background:#8a5a2bdd;color:#fff;font-size:22px;box-shadow:0 2px 10px rgba(0,0,0,.3)";
+    fab.onclick=function(e){ e.stopPropagation(); open(); };
+    document.body.appendChild(fab);
+  } else if(!show&&fab){ fab.remove(); fab=null; }
 }
 function tick(inGesture){
   var want=(cfg.on&&reading())||previewing;
   if(want){ if(!au||au.paused) play(!!inGesture); else applyVol(); }
   else { try{ if(au&&!au.paused) pause(); }catch(e){} }
 }
-setInterval(function(){tick(false);},500);
+setInterval(function(){tick(false);fabSync();},500);
 document.addEventListener("click",function(){ tick(true); },false);
 document.addEventListener("touchend",function(){ tick(true); },false);
 /* ───── 設定面板 ───── */
