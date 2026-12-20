@@ -4,15 +4,16 @@
    iPhone 的網頁不能調 <audio>.volume，所以 iPhone 改走 Web Audio 增益節點（在按下朗讀的那一下建立，與讀經音樂 App 相同）。 */
 (function(){
 "use strict";
-var SC=false;
-function lg(){ var l=(document.documentElement.lang||"").toLowerCase(); SC=(l==="zh-hans"||l==="zh-cn"||l==="zh-sg"); return /^zh/.test(l)||!l; }
+var SC=false,EN=false;
+var EMAP={"單曲循環":"Repeat one","朗讀背景音樂":"Reading Background Music","朗讀課文時自動同時播放；暫停或停止朗讀，音樂也跟著停，再開始時接著上次的地方播放。":"Plays while the text is read aloud. Pause or stop reading and the music stops too; it resumes where it left off.","順序播放":"In order","🎵 朗讀時播放":"🎵 Play while reading","🔇 不播放":"🔇 Off"};
+function lg(){ var l=(document.documentElement.lang||"").toLowerCase(); SC=(l==="zh-hans"||l==="zh-cn"||l==="zh-sg"); EN=/^en/.test(l); try{ if(typeof S!=="undefined"&&S&&S.set&&S.set.sc) SC=true; }catch(e){} try{ if(typeof S!=="undefined"&&S&&S.set&&S.set.lang==="en") EN=true; }catch(e){} return /^zh/.test(l)||EN||!l; }
 lg();
-function T(a,b){lg();return SC?b:a;}
+function T(a,b){lg();return EN?(EMAP[a]||a):(SC?b:a);}
 var BASE="https://spch321-sudo.github.io/bible/";
-var DATA=[[["m39.mp3","起初","起初"],["m40.mp3","虹在雲彩中","虹在云彩中"],["m41.mp3","往我指示你的地去","往我指示你的地去"],["m42.mp3","神的意思原是好的","神的意思原是好的"],["m43.mp3","我也聽見了","我也听见了"],["m44.mp3","只管靜默","只管静默"],["m45.mp3","如鷹背在翅膀上","如鹰背在翅膀上"],["m46.mp3","住在他們中間","住在他们中间"],["m47.mp3","馨香的祭","馨香的祭"],["m48.mp3","親近","亲近"],["m49.mp3","你們要聖潔","你们要圣洁"],["m50.mp3","禧年的角聲","禧年的角声"],["m51.mp3","願耶和華賜福給你","愿耶和华赐福给你"],["m52.mp3","耶和華若喜悅我們","耶和华若喜悦我们"],["m53.mp3","一望就活","一望就活"],["m54.mp3","約旦河邊","约旦河边"],["m55.mp3","如同人撫養兒子","如同人抚养儿子"],["m56.mp3","以色列啊你要聽","以色列啊你要听"],["m57.mp3","在神面前歡樂","在神面前欢乐"],["m58.mp3","永久的膀臂","永久的膀臂"]],[["m59.mp3","剛強壯膽","刚强壮胆"],["m60.mp3","第七日","第七日"],["m61.mp3","一句也沒有落空","一句也没有落空"],["m62.mp3","至於我和我家","至于我和我家"],["m63.mp3","興起拯救的人","兴起拯救的人"],["m64.mp3","大能的勇士","大能的勇士"],["m65.mp3","求你眷念我","求你眷念我"],["m66.mp3","那時沒有王","那时没有王"],["m67.mp3","你的神就是我的神","你的神就是我的神"],["m68.mp3","翅膀下","翅膀下"],["m69.mp3","不要懼怕","不要惧怕"],["m70.mp3","沒有撇下你","没有撇下你"],["m71.mp3","請說，僕人敬聽","请说，仆人敬听"],["m72.mp3","耶和華是看內心","耶和华是看内心"],["m73.mp3","靠著耶和華的名","靠著耶和华的名"],["m74.mp3","心裡堅固","心里坚固"],["m75.mp3","在耶和華面前","在耶和华面前"],["m76.mp3","你的國必永遠堅立","你的国必永远坚立"],["m77.mp3","我得罪耶和華了","我得罪耶和华了"],["m78.mp3","我的巖石","我的岩石"]]];
+var DATA=[[["m39.mp3", "起初", "起初", "In the Beginning"], ["m40.mp3", "虹在雲彩中", "虹在云彩中", "The Bow in the Cloud"], ["m41.mp3", "往我指示你的地去", "往我指示你的地去", "To the Land I Will Show You"], ["m42.mp3", "神的意思原是好的", "神的意思原是好的", "God Meant It for Good"], ["m43.mp3", "我也聽見了", "我也听见了", "I Have Heard Their Cry"], ["m44.mp3", "只管靜默", "只管静默", "Only Be Still"], ["m45.mp3", "如鷹背在翅膀上", "如鹰背在翅膀上", "On Eagles' Wings"], ["m46.mp3", "住在他們中間", "住在他们中间", "That I May Dwell Among Them"], ["m47.mp3", "馨香的祭", "馨香的祭", "A Pleasing Aroma"], ["m48.mp3", "親近", "亲近", "Drawing Near"], ["m49.mp3", "你們要聖潔", "你们要圣洁", "Be Holy"], ["m50.mp3", "禧年的角聲", "禧年的角声", "The Jubilee Trumpet"], ["m51.mp3", "願耶和華賜福給你", "愿耶和华赐福给你", "The Lord Bless You"], ["m52.mp3", "耶和華若喜悅我們", "耶和华若喜悦我们", "If the Lord Delights in Us"], ["m53.mp3", "一望就活", "一望就活", "Look and Live"], ["m54.mp3", "約旦河邊", "约旦河边", "By the Jordan"], ["m55.mp3", "如同人撫養兒子", "如同人抚养儿子", "As a Father Carries His Son"], ["m56.mp3", "以色列啊你要聽", "以色列啊你要听", "Hear, O Israel"], ["m57.mp3", "在神面前歡樂", "在神面前欢乐", "Rejoice Before the Lord"], ["m58.mp3", "永久的膀臂", "永久的膀臂", "The Everlasting Arms"]], [["m59.mp3", "剛強壯膽", "刚强壮胆", "Be Strong and Courageous"], ["m60.mp3", "第七日", "第七日", "The Seventh Day"], ["m61.mp3", "一句也沒有落空", "一句也没有落空", "Not One Word Failed"], ["m62.mp3", "至於我和我家", "至于我和我家", "As for Me and My House"], ["m63.mp3", "興起拯救的人", "兴起拯救的人", "He Raised Up Deliverers"], ["m64.mp3", "大能的勇士", "大能的勇士", "Mighty Man of Valor"], ["m65.mp3", "求你眷念我", "求你眷念我", "Remember Me"], ["m66.mp3", "那時沒有王", "那时没有王", "No King in Israel"], ["m67.mp3", "你的神就是我的神", "你的神就是我的神", "Your God, My God"], ["m68.mp3", "翅膀下", "翅膀下", "Under His Wings"], ["m69.mp3", "不要懼怕", "不要惧怕", "Do Not Fear"], ["m70.mp3", "沒有撇下你", "没有撇下你", "He Has Not Left You"], ["m71.mp3", "請說，僕人敬聽", "请说，仆人敬听", "Speak, Your Servant Hears"], ["m72.mp3", "耶和華是看內心", "耶和华是看内心", "The Lord Looks at the Heart"], ["m73.mp3", "靠著耶和華的名", "靠著耶和华的名", "In the Name of the Lord"], ["m74.mp3", "心裡堅固", "心里坚固", "Strengthened in the Lord"], ["m75.mp3", "在耶和華面前", "在耶和华面前", "Before the Lord"], ["m76.mp3", "你的國必永遠堅立", "你的国必永远坚立", "Your Throne Forever"], ["m77.mp3", "我得罪耶和華了", "我得罪耶和华了", "I Have Sinned"], ["m78.mp3", "我的巖石", "我的岩石", "My Rock"]]];
 var SERIES=[
- {n:"朗讀背景音樂系列(一)",ns:"朗读背景音乐系列(一)",tr:DATA[0]},
- {n:"朗讀背景音樂系列(二)",ns:"朗读背景音乐系列(二)",tr:DATA[1]}
+ {n:"朗讀背景音樂系列(一)",ns:"朗读背景音乐系列(一)",ne:"Reading Background Music, Series I",tr:DATA[0]},
+ {n:"朗讀背景音樂系列(二)",ns:"朗读背景音乐系列(二)",ne:"Reading Background Music, Series II",tr:DATA[1]}
 ];
 var KEY="cd_bgm1";
 var IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -90,6 +91,8 @@ function onEnded(){
 function reading(){
   try{
     if(!lg()) return false;
+    if(typeof TTS321!=="undefined"&&TTS321&&TTS321.isOn) return !!(TTS321.isOn()&&!TTS321.isPaused());   /* 聖經講義型 */
+    if(typeof SPK!=="undefined"&&SPK&&typeof SPK.on==="boolean"&&("pause" in SPK)&&!(typeof spk!=="undefined"&&spk&&spk.items)) return !!(SPK.on&&!SPK.pause);   /* 講義舊引擎 */
     var sp=(typeof spk!=="undefined")?spk:window.spk; if(!sp) return false;
     if(sp.active!==undefined) return !!(sp.active&&!sp.paused&&/^(lesson|book)/.test(String(sp.curId||"")));   /* 晨讀321 型 */
     return !!(sp.on&&!sp.paused&&!sp.abort);                                                                 /* 互動聖經／講義型 */
@@ -138,9 +141,9 @@ function render(){
    '<div class="row"><span>🔈</span><input type="range" min="0" max="100" value="'+Math.round(cfg.vol*100)+'" oninput="BGM321.vol(this.value)"><span id="bgm-vl" style="width:44px;text-align:right">'+Math.round(cfg.vol*100)+'%</span></div>'+
    '<div class="row"><button class="pill '+(cfg.mode!=="one"?'on':'')+'" onclick="BGM321.set(\'mode\',\'seq\')">'+T("順序播放","顺序播放")+'</button><button class="pill '+(cfg.mode==="one"?'on':'')+'" onclick="BGM321.set(\'mode\',\'one\')">'+T("單曲循環","单曲循环")+'</button></div>'+
    '<div class="row">';
-  SERIES.forEach(function(x,i){ h+='<button class="pill '+(i===cfg.s?'on':'')+'" onclick="BGM321.series('+i+')">'+esc(SC?x.ns:x.n)+'</button>'; });
+  SERIES.forEach(function(x,i){ h+='<button class="pill '+(i===cfg.s?'on':'')+'" onclick="BGM321.series('+i+')">'+esc(EN?x.ne:(SC?x.ns:x.n))+'</button>'; });
   h+='</div><div>';
-  S.tr.forEach(function(t,i){ var on=(i===cfg.i); h+='<button class="tk '+(on?'on':'')+'" onclick="BGM321.pick('+i+')"><span class="no">'+(i<9?'0':'')+(i+1)+'</span><span style="flex:1">'+esc(SC?t[2]:t[1])+'</span><span>'+(on&&au&&!au.paused?'🔊':'▶')+'</span></button>'; });
+  S.tr.forEach(function(t,i){ var on=(i===cfg.i); h+='<button class="tk '+(on?'on':'')+'" onclick="BGM321.pick('+i+')"><span class="no">'+(i<9?'0':'')+(i+1)+'</span><span style="flex:1">'+esc(EN?t[3]:(SC?t[2]:t[1]))+'</span><span>'+(on&&au&&!au.paused?'🔊':'▶')+'</span></button>'; });
   h+='</div>';
   panel.firstChild.innerHTML=h;
 }
