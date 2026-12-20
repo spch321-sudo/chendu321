@@ -1,0 +1,144 @@
+/* 晨讀321 · 朗讀背景音樂（bgm321.js）
+   朗讀課文時自動同時播放「朗讀背景音樂系列」：朗讀暫停／停止，音樂跟著暫停／停止；
+   再開始時從上次停止的曲子與位置接著播。預設：開啟、順序播放、音量 26%。
+   iPhone 的網頁不能調 <audio>.volume，所以 iPhone 改走 Web Audio 增益節點（在按下朗讀的那一下建立，與讀經音樂 App 相同）。 */
+(function(){
+"use strict";
+var SC=document.documentElement.lang==="zh-Hans";
+function T(a,b){return SC?b:a;}
+var BASE="https://spch321-sudo.github.io/bible/";
+var DATA=[[["m39.mp3","起初","起初"],["m40.mp3","虹在雲彩中","虹在云彩中"],["m41.mp3","往我指示你的地去","往我指示你的地去"],["m42.mp3","神的意思原是好的","神的意思原是好的"],["m43.mp3","我也聽見了","我也听见了"],["m44.mp3","只管靜默","只管静默"],["m45.mp3","如鷹背在翅膀上","如鹰背在翅膀上"],["m46.mp3","住在他們中間","住在他们中间"],["m47.mp3","馨香的祭","馨香的祭"],["m48.mp3","親近","亲近"],["m49.mp3","你們要聖潔","你们要圣洁"],["m50.mp3","禧年的角聲","禧年的角声"],["m51.mp3","願耶和華賜福給你","愿耶和华赐福给你"],["m52.mp3","耶和華若喜悅我們","耶和华若喜悦我们"],["m53.mp3","一望就活","一望就活"],["m54.mp3","約旦河邊","约旦河边"],["m55.mp3","如同人撫養兒子","如同人抚养儿子"],["m56.mp3","以色列啊你要聽","以色列啊你要听"],["m57.mp3","在神面前歡樂","在神面前欢乐"],["m58.mp3","永久的膀臂","永久的膀臂"]],[["m59.mp3","剛強壯膽","刚强壮胆"],["m60.mp3","第七日","第七日"],["m61.mp3","一句也沒有落空","一句也没有落空"],["m62.mp3","至於我和我家","至于我和我家"],["m63.mp3","興起拯救的人","兴起拯救的人"],["m64.mp3","大能的勇士","大能的勇士"],["m65.mp3","求你眷念我","求你眷念我"],["m66.mp3","那時沒有王","那时没有王"],["m67.mp3","你的神就是我的神","你的神就是我的神"],["m68.mp3","翅膀下","翅膀下"],["m69.mp3","不要懼怕","不要惧怕"],["m70.mp3","沒有撇下你","没有撇下你"],["m71.mp3","請說，僕人敬聽","请说，仆人敬听"],["m72.mp3","耶和華是看內心","耶和华是看内心"],["m73.mp3","靠著耶和華的名","靠著耶和华的名"],["m74.mp3","心裡堅固","心里坚固"],["m75.mp3","在耶和華面前","在耶和华面前"],["m76.mp3","你的國必永遠堅立","你的国必永远坚立"],["m77.mp3","我得罪耶和華了","我得罪耶和华了"],["m78.mp3","我的巖石","我的岩石"]]];
+var SERIES=[
+ {n:"朗讀背景音樂系列(一)",ns:"朗读背景音乐系列(一)",tr:DATA[0]},
+ {n:"朗讀背景音樂系列(二)",ns:"朗读背景音乐系列(二)",tr:DATA[1]}
+];
+var KEY="cd_bgm1";
+var IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+var cfg={on:true,vol:0.26,mode:"seq",s:0,i:0,t:0};
+try{var sv=JSON.parse(localStorage.getItem(KEY)||"null"); if(sv){ for(var k in cfg){ if(sv[k]!==undefined) cfg[k]=sv[k]; } }}catch(e){}
+if(!(cfg.vol>=0&&cfg.vol<=1)) cfg.vol=0.26;
+if(!SERIES[cfg.s]||!SERIES[cfg.s].tr[cfg.i]){cfg.s=0;cfg.i=0;cfg.t=0;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){}}
+var au=null,ctx=null,gain=null,noCors=false,loadedKey="",previewing=false,lastSave=0,panel=null;
+function curTrack(){return SERIES[cfg.s].tr[cfg.i];}
+function trackUrl(){return BASE+curTrack()[0];}
+function trackKey(){return cfg.s+":"+cfg.i;}
+function mk(){
+  if(au) return au;
+  au=new Audio(); au.preload="auto";
+  if(!noCors){try{au.crossOrigin="anonymous";}catch(e){}}
+  try{au.playsInline=true;au.setAttribute("playsinline","");}catch(e){}
+  au.addEventListener("ended",onEnded);
+  au.addEventListener("timeupdate",function(){ if(Date.now()-lastSave>4000){ lastSave=Date.now(); cfg.t=au.currentTime||0; save(); } });
+  au.addEventListener("error",function(){
+    /* 跨網域載入失敗：改用一般方式播（此時 iPhone 沒有音量控制） */
+    if(!noCors&&!ctx){ noCors=true; var t=cfg.t; au=null; loadedKey=""; try{ ensureLoaded(); if(au){ au.currentTime=t; au.play().catch(function(){}); } }catch(e){} }
+  });
+  return au;
+}
+function ensureGraph(inGesture){
+  if(!IOS||gain||!au||noCors) return;
+  if(!inGesture) return;
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    ctx=new AC(); var src=ctx.createMediaElementSource(au);
+    gain=ctx.createGain(); gain.gain.value=cfg.vol; src.connect(gain); gain.connect(ctx.destination);
+    try{ctx.resume();}catch(e){}
+    document.addEventListener("visibilitychange",function(){ try{ if(ctx&&ctx.state!=="running"&&!au.paused) ctx.resume(); }catch(e){} });
+  }catch(e){ ctx=null; gain=null; }
+}
+function applyVol(){
+  if(gain){ try{gain.gain.value=cfg.vol;}catch(e){} }
+  else if(au&&!IOS){ try{au.volume=cfg.vol;}catch(e){} }
+}
+function ensureLoaded(){
+  mk();
+  var k=trackKey();
+  if(loadedKey!==k){
+    loadedKey=k; au.src=trackUrl();
+    var t=cfg.t||0;
+    if(t>1){ var once=function(){ au.removeEventListener("loadedmetadata",once); try{au.currentTime=Math.max(0,t-1);}catch(e){} }; au.addEventListener("loadedmetadata",once); }
+  }
+  applyVol();
+}
+function play(inGesture){
+  ensureLoaded();
+  if(IOS&&!gain&&!noCors){ if(!inGesture) return; ensureGraph(true); }
+  ensureGraph(inGesture);
+  try{ if(ctx&&ctx.state!=="running") ctx.resume(); }catch(e){}
+  applyVol();
+  var p; try{ p=au.play(); }catch(e){}
+  if(p&&p.catch) p.catch(function(){});
+  refresh();
+}
+function pause(){
+  if(au&&!au.paused){ try{au.pause();}catch(e){} cfg.t=au.currentTime||0; save(); refresh(); }
+}
+function next(step){
+  var S=SERIES[cfg.s],n=cfg.i+step;
+  if(n>=S.tr.length){ cfg.s=(cfg.s+1)%SERIES.length; n=0; }
+  else if(n<0){ cfg.s=(cfg.s+SERIES.length-1)%SERIES.length; n=SERIES[cfg.s].tr.length-1; }
+  cfg.i=n; cfg.t=0; save();
+}
+function onEnded(){
+  if(cfg.mode!=="one") next(1); else { cfg.t=0; save(); }
+  loadedKey=""; ensureLoaded(); try{ var p=au.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){}
+  refresh();
+}
+function reading(){
+  try{ return !!(spk&&spk.active&&!spk.paused&&/^(lesson|book)/.test(String(spk.curId||""))); }catch(e){ return false; }
+}
+function tick(inGesture){
+  var want=(cfg.on&&reading())||previewing;
+  if(want){ if(!au||au.paused) play(!!inGesture); else applyVol(); }
+  else { try{ if(au&&!au.paused) pause(); }catch(e){} }
+}
+setInterval(function(){tick(false);},500);
+document.addEventListener("click",function(){ tick(true); },false);
+document.addEventListener("touchend",function(){ tick(true); },false);
+/* ───── 設定面板 ───── */
+var CSS="#bgm-ov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}"+
+"#bgm-card{background:#fffaf0;width:100%;max-width:560px;max-height:86vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));font-size:17px;color:#3a2a1a;box-shadow:0 -4px 24px rgba(0,0,0,.25)}"+
+"#bgm-card h3{margin:0 0 4px;font-size:20px;display:flex;justify-content:space-between;align-items:center}"+
+"#bgm-card .x{border:0;background:#efe3cc;border-radius:50%;width:34px;height:34px;font-size:16px}"+
+"#bgm-card .sub{font-size:14px;opacity:.75;margin:2px 0 12px;line-height:1.5}"+
+"#bgm-card .row{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}"+
+"#bgm-card .pill{flex:1 1 40%;border:1.5px solid #cdb68a;background:#fff;border-radius:22px;padding:10px 8px;font-size:16px;color:#3a2a1a}"+
+"#bgm-card .pill.on{background:#8a5a2b;color:#fff;border-color:#8a5a2b}"+
+"#bgm-card input[type=range]{flex:1;min-width:120px}"+
+"#bgm-card .tk{display:flex;width:100%;text-align:left;border:0;border-bottom:1px solid #eadfc8;background:transparent;padding:12px 4px;font-size:17px;color:#3a2a1a;gap:10px;align-items:center}"+
+"#bgm-card .tk .no{opacity:.5;width:28px;flex:none}"+
+"#bgm-card .tk.on{color:#8a5a2b;font-weight:700}";
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function render(){
+  if(!panel) return;
+  var S=SERIES[cfg.s];
+  var h='<h3>🎵 '+T("朗讀背景音樂","朗读背景音乐")+'<button class="x" onclick="BGM321.close()">✕</button></h3>'+
+   '<div class="sub">'+T("朗讀課文時自動同時播放；暫停或停止朗讀，音樂也跟著停，再開始時接著上次的地方播放。","朗读课文时自动同时播放；暂停或停止朗读，音乐也跟着停，再开始时接着上次的地方播放。")+'</div>'+
+   '<div class="row"><button class="pill '+(cfg.on?'on':'')+'" onclick="BGM321.set(\'on\',true)">'+T("🎵 朗讀時播放","🎵 朗读时播放")+'</button><button class="pill '+(!cfg.on?'on':'')+'" onclick="BGM321.set(\'on\',false)">'+T("🔇 不播放","🔇 不播放")+'</button></div>'+
+   '<div class="row"><span>🔈</span><input type="range" min="0" max="100" value="'+Math.round(cfg.vol*100)+'" oninput="BGM321.vol(this.value)"><span id="bgm-vl" style="width:44px;text-align:right">'+Math.round(cfg.vol*100)+'%</span></div>'+
+   '<div class="row"><button class="pill '+(cfg.mode!=="one"?'on':'')+'" onclick="BGM321.set(\'mode\',\'seq\')">'+T("順序播放","顺序播放")+'</button><button class="pill '+(cfg.mode==="one"?'on':'')+'" onclick="BGM321.set(\'mode\',\'one\')">'+T("單曲循環","单曲循环")+'</button></div>'+
+   '<div class="row">';
+  SERIES.forEach(function(x,i){ h+='<button class="pill '+(i===cfg.s?'on':'')+'" onclick="BGM321.series('+i+')">'+esc(SC?x.ns:x.n)+'</button>'; });
+  h+='</div><div>';
+  S.tr.forEach(function(t,i){ var on=(i===cfg.i); h+='<button class="tk '+(on?'on':'')+'" onclick="BGM321.pick('+i+')"><span class="no">'+(i<9?'0':'')+(i+1)+'</span><span style="flex:1">'+esc(SC?t[2]:t[1])+'</span><span>'+(on&&au&&!au.paused?'🔊':'▶')+'</span></button>'; });
+  h+='</div>';
+  panel.firstChild.innerHTML=h;
+}
+function refresh(){ if(panel) render(); }
+function open(){
+  if(panel) return;
+  var st=document.createElement("style"); st.id="bgm-css"; st.textContent=CSS; if(!document.getElementById("bgm-css")) document.head.appendChild(st);
+  panel=document.createElement("div"); panel.id="bgm-ov"; panel.innerHTML='<div id="bgm-card"></div>';
+  panel.addEventListener("click",function(e){ if(e.target===panel) close(); });
+  document.body.appendChild(panel); render();
+}
+function close(){ if(panel){ panel.remove(); panel=null; } previewing=false; tick(true); }
+window.BGM321={
+  open:open, close:close,
+  set:function(k,v){ cfg[k]=v; save(); render(); tick(true); },
+  vol:function(v){ cfg.vol=Math.max(0,Math.min(1,(+v)/100)); save(); var l=document.getElementById("bgm-vl"); if(l) l.textContent=Math.round(cfg.vol*100)+"%"; if(!gain&&IOS&&au){ ensureGraph(true); } applyVol(); },
+  series:function(i){ if(i===cfg.s) return; cfg.s=i; cfg.i=0; cfg.t=0; save(); render(); },
+  pick:function(i){ cfg.i=i; cfg.t=0; save(); loadedKey=""; previewing=true; if(au) { try{au.pause();}catch(e){} } play(true); render(); }
+};
+})();

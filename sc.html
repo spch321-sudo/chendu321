@@ -16958,7 +16958,7 @@ function inline(text){
 function nl(s){return esc(s).replace(/\n/g,"<br>");}
 
 /* ============ STATE ============ */
-let state={view:"home",lesson:null,tab:"read",deep:{},checked:{},openUnit:null,bookUnit:null,bookMarks:{},read:{},last:null,font:0,streak:0,lastDate:null,best:0,notes:{},marks:{},reviewN:null,reviewUnit:null,s321:{},strategyId:null,xzPos:null,xzFavs:[],bgPlay:true,bgOn1:0,s920:[],s920Help:false,s920cf:{event:"",done:[]},s235:{comp:[],fam:[],team:[]},sys:[],tmk:{},tnote:{},spkResume:{},contPos:null,noteOpen:{},ttsVoice:"yunfan",voiceMig:0,voiceMig2:0};
+let state={view:"home",lesson:null,tab:"read",deep:{},checked:{},openUnit:null,bookUnit:null,bookMarks:{},read:{},last:null,font:0,streak:0,lastDate:null,best:0,notes:{},marks:{},reviewN:null,reviewUnit:null,s321:{},strategyId:null,xzPos:null,xzFavs:[],bgPlay:true,bgOn1:0,s920:[],s920Help:false,s920cf:{event:"",done:[]},s235:{comp:[],fam:[],team:[]},sys:[],tmk:{},tnote:{},spkResume:{},contPos:null,noteOpen:{},ttsVoice:"xiaochen",voiceMig:0,voiceMig2:0};
 
 /* ---- 持久化（LINE/浏览器皆可；沙盒被挡时自动略过，不影响使用）---- */
 var LS_KEY="chendu321sc_v1";
@@ -17005,6 +17005,7 @@ function loadState(){
     if(!d.voiceMig){ if(state.ttsEngine==="native"){ state.ttsEngine="yun"; state.ttsVoice="xiaochen"; } state.voiceMig=1; }
     else state.voiceMig=d.voiceMig;
     if(!d.voiceMig2){ if(state.ttsVoice==="xiaochen") state.ttsVoice="yunfan"; state.voiceMig2=1; } else state.voiceMig2=d.voiceMig2;
+    if(!d.voiceMig3){ state.ttsEngine="yun"; state.ttsVoice="xiaochen"; state.voiceMig3=1; __mig=true; } else state.voiceMig3=d.voiceMig3;
     if(__mig) saveState();
   }catch(e){}
 }
@@ -17061,7 +17062,7 @@ function saveState(){
     localStorage.setItem(LS_KEY,JSON.stringify({
       checked:state.checked, read:state.read, last:state.last,
       openUnit:state.openUnit, contPos:state.contPos, font:state.font,
-      streak:state.streak, lastDate:state.lastDate, best:state.best, notes:state.notes, marks:state.marks, bookMarks:state.bookMarks, xzFavs:state.xzFavs, bgPlay:state.bgPlay, bgOn1:state.bgOn1, s321:state.s321, xzPos:state.xzPos, s920:state.s920, s920Help:state.s920Help, s920cf:state.s920cf, s235:state.s235, sys:state.sys, tmk:state.tmk, tnote:state.tnote, spkResume:state.spkResume, spkVoice:state.spkVoice, spkRate:state.spkRate, ttsEngine:state.ttsEngine, ttsVoice:state.ttsVoice, voiceMig:state.voiceMig, rateMig:state.rateMig, voiceMig2:state.voiceMig2, dataVer:2
+      streak:state.streak, lastDate:state.lastDate, best:state.best, notes:state.notes, marks:state.marks, bookMarks:state.bookMarks, xzFavs:state.xzFavs, bgPlay:state.bgPlay, bgOn1:state.bgOn1, s321:state.s321, xzPos:state.xzPos, s920:state.s920, s920Help:state.s920Help, s920cf:state.s920cf, s235:state.s235, sys:state.sys, tmk:state.tmk, tnote:state.tnote, spkResume:state.spkResume, spkVoice:state.spkVoice, spkRate:state.spkRate, ttsEngine:state.ttsEngine, ttsVoice:state.ttsVoice, voiceMig:state.voiceMig, rateMig:state.rateMig, voiceMig2:state.voiceMig2, voiceMig3:state.voiceMig3, dataVer:2
     }));
   }catch(e){}
 }
@@ -19018,7 +19019,7 @@ function updateStopBar(){
     if(!show) return;
     bar=document.createElement("div");
     bar.id="spk-stopbar";
-    bar.innerHTML='<div class="spk-stopbar-in"><button class="spk-dl-pill" id="rd-preload-btn" onclick="spkPreloadHere()">⬇ 存离线</button><button class="spk-stop-pill" onclick="spkStopReset()">停止</button></div>';
+    bar.innerHTML='<div class="spk-stopbar-in"><button class="spk-dl-pill" id="rd-preload-btn" onclick="spkPreloadHere()">⬇ 存离线</button><button class="spk-dl-pill" onclick="BGM321.open()">🎵 音乐</button><button class="spk-stop-pill" onclick="spkStopReset()">停止</button></div>';
     document.body.appendChild(bar);
   }
   var d=document.getElementById("rd-preload-btn");
@@ -19035,11 +19036,10 @@ window.spkPreloadHere=function(){
 };
 window.updateStopBar=updateStopBar;
 window.spkStopReset=function(){
-  var n=(spk.curId==="lesson" && state.lesson)?state.lesson.n:null;
+  try{ persistSpkResume(); }catch(_){}
   spkStop();
-  if(n!=null && typeof clearSpkResume==="function") clearSpkResume(n);
   if(typeof updateStopBar==="function") updateStopBar();
-  if(typeof uiToast==="function") uiToast("已停止，下次从头开始");
+  if(typeof uiToast==="function") uiToast("已停止，下次从停止处继续");
 };
 /* ============ 🎙️ 云帆 · Azure 真人语音引擎（zh-CN-YunxiNeural · 大陆普通话男声） ============ */
 /* 透过 Cloudflare Worker 代理呼叫 Azure 文字转语音，金钥由伺服器端保管、不外泄。 */
@@ -19055,7 +19055,7 @@ var TTS_VOICES = {
 function ttsVoiceName(){
   /* 小智固定用云帆（与课文声音无关）；课文用使用者所选 */
   if(spk && spk.curId && spk.curId.indexOf("msg")===0) return XZ_VOICE;
-  var k=state.ttsVoice;
+  var k=state.ttsVoice||"xiaochen";
   return (TTS_VOICES[k] && TTS_VOICES[k].name) || "zh-CN-Yunfan:DragonHDLatestNeural";
 }
 var XZ_VOICE = "zh-CN-Yunfan:DragonHDLatestNeural";   /* 小智 AI 固定声音（简体版＝云帆男声） */
@@ -19504,16 +19504,17 @@ function renderSpkSheet(){
       +'<div class="spk-sub">选一个你喜欢的声音，点下面「试听」听听看</div>'
       +(yun.ready?('<div class="spk-eng" style="flex-wrap:wrap">'
         + Object.keys(TTS_VOICES).map(function(k){
-            var on = yunEnabled() && (state.ttsVoice||"yunfan")===k;
+            var on = yunEnabled() && (state.ttsVoice||"xiaochen")===k;
             var v=TTS_VOICES[k];
             return '<button class="spk-eng-b '+(on?"on":"")+'" style="flex:1 1 44%" onclick="spkSetVoice(\''+k+'\')">'+v.label+'<br><span style="font-size:11px;opacity:.85">'+v.desc+'</span></button>';
           }).join("")
         +'<button class="spk-eng-b '+(!yunEnabled()?"on":"")+'" style="flex:1 1 44%" onclick="spkSetVoice(\'native\')">📱 装置内建<br><span style="font-size:11px;opacity:.85">本机合成</span></button>'
       +'</div>'):"")
-      +(yunEnabled()?('<div class="spk-sub" style="margin-top:6px">目前使用「'+((TTS_VOICES[state.ttsVoice||"yunfan"]||{}).label||"云帆")+'」。下方清单仅在真人语音连不上时作为备援。</div>'):"")
+      +(yunEnabled()?('<div class="spk-sub" style="margin-top:6px">目前使用「'+((TTS_VOICES[state.ttsVoice||"xiaochen"]||{}).label||"云帆")+'」。下方清单仅在真人语音连不上时作为备援。</div>'):"")
       +'<div class="spk-list">'+rows+'</div>'
       +'<div class="spk-rate"><span>语速</span><input type="range" min="0.6" max="1.3" step="0.02" value="'+rate+'" oninput="spkSetRate(this.value)"><span id="spk-rate-lbl">'+rate.toFixed(2)+'×</span></div>'+'<div class="spk-bg"><div class="spk-bg-l"><div class="spk-bg-t">背景连续播放</div><div class="spk-bg-d">把整课串成一首连续音档 · 锁屏、关萤幕、切到别的 App 都不中断</div></div><button class="spk-sw'+(state.bgPlay?' on':'')+'" role="switch" aria-checked="'+(state.bgPlay?'true':'false')+'" aria-label="背景连续播放" onclick="spkSetBg(!state.bgPlay)"><span class="spk-sw-dot"></span></button></div>'
       +((yunEnabled()&&state.lesson)?('<div class="spk-dl"><button class="spk-dl-btn" id="spk-preload-btn" onclick="spkPreloadLesson()">⬇ 预先下载这一课的语音</button><div class="spk-dl-sub">下载后，这一课的云帆语音可离线聆听，之后也不再耗用网路</div></div>'):"")
+      +'<div class="spk-dl"><button class="spk-dl-btn" onclick="closeSpkSettings();BGM321.open()">🎵 朗读背景音乐…</button></div>'
       +'<div class="spk-ver">版本 v1.1.1</div>'
       +'<div class="spk-acts"><button class="spk-try" onclick="spkPreview()">▶︎ 试听</button><button class="spk-done" onclick="closeSpkSettings()">完成</button></div>'
       +(yun.ready?'':'<div class="spk-tip">想要更自然的真人男声「云帆」？请依「云帆语音设定指南」连接 Azure 语音服务。</div>')
@@ -20986,7 +20987,7 @@ renderChat();
   }
   /* ── 續播：只在 3 小時內接續；接續時出現「⏮ 從頭讀」，一按就從問候、本課核心、前言整課重念 ── */
   (function () {
-    var KEY = 'gx_spkAt', HOLD = 3 * 3600 * 1000;
+    var KEY = 'gx_spkAt', HOLD = 30 * 24 * 3600 * 1000;
     function at() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
     function setAt(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
     if (typeof persistSpkResume === 'function') {
@@ -26682,6 +26683,7 @@ if ("serviceWorker" in navigator) {
 })();
 </script>
 <script src="xzm.js?v=xzm1103"></script>
+<script src="bgm321.js?v=bg1221"></script>
 <script src="cpar.js?v=cs1109-pl1127"></script>
 <script>try{XZM.install(XZM.preset.mix2());}catch(e){}</script>
 <script src="../321steward/k321acct.js?v=ac1111"></script>
