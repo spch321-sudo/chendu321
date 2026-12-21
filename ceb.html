@@ -2939,7 +2939,7 @@ function yunEnabled(){
 }
 function yunGetAudio(){
   if(!yun.audio){
-    yun.audio=new Audio(); yun.audio.preload="auto";
+    yun.audio=new Audio(); yun.audio.preload="auto"; yunApplyRate(yun.audio);
     /* 以「行內媒體」方式呈現：在 Safari / 主畫面App 下對背景與鎖屏播放較友善 */
     try{ yun.audio.playsInline=true; yun.audio.setAttribute("playsinline",""); yun.audio.setAttribute("webkit-playsinline",""); }catch(_){}
   }
@@ -2959,6 +2959,20 @@ function yunRateAttr(){
   var r=(typeof state.spkRate==="number"?state.spkRate:1.0);
   var pct=Math.round((r-1)*100);            /* 1.0 → +0%，0.8 → -20% */
   return (pct>=0?"+":"")+pct+"%";
+}
+
+/* sp1222：真人語音一律以正常語速（+0%）向雲端合成，同一句話不論語速共用一份錄音與快取；
+   快慢改由本機 playbackRate 調整（音調不變）。倍率由 yunRateAttr() 解析，不硬編。 */
+function yunApplyRate(a){
+  try{
+    var p=parseFloat(yunRateAttr()), f=1+(isFinite(p)?p:0)/100; if(!(f>0)) f=1;
+    a.defaultPlaybackRate=f; a.playbackRate=f;
+    a.preservesPitch=true; a.webkitPreservesPitch=true; a.mozPreservesPitch=true;
+  }catch(_){}
+}
+/* 使用者在設定裡改語速：立刻套到播放中的元素（鎖屏進度條的 playbackRate 也跟著更新） */
+function yunRateSync(){
+  try{ if(window.yun && yun.audio){ yunApplyRate(yun.audio); if(typeof spkPos==="function") spkPos(yun.audio); } }catch(_){}
 }
 /* 雲哲用較長的句段（減少請求次數與停頓，聽起來更順） */
 function yunChunks(text){
@@ -2998,11 +3012,11 @@ window.ttsCacheClear=function(cb){ ttsDBopen(function(db){ if(!db) return cb&&cb
   }catch(e){ cb&&cb(false); } }); };
 /* ====== 背景播放：取原始 blob（快取優先） ====== */
 function yunFetchBlob(piece){
-  var key=(spk.voiceOverride||state.azVoice||TTS_VOICE)+"|"+yunRateAttr()+"|"+TTS_SIL_SENTENCE+"|"+TTS_SIL_COMMA+"|"+TTS_SIL_ENUM+"|"+piece;
+  var key=(spk.voiceOverride||state.azVoice||TTS_VOICE)+"|+0%|"+TTS_SIL_SENTENCE+"|"+TTS_SIL_COMMA+"|"+TTS_SIL_ENUM+"|"+piece;
   return new Promise(function(resolve,reject){
     ttsCacheGet(key,function(blob){
       if(blob){ resolve(blob); return; }
-      fetch(TTS_ENDPOINT,{signal:(window.rfSig?rfSig(30000):undefined),method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({voice:(spk.voiceOverride||state.azVoice||TTS_VOICE),rate:yunRateAttr(),sil:TTS_SIL_SENTENCE,silc:TTS_SIL_COMMA,sile:TTS_SIL_ENUM,text:piece})})
+      fetch(TTS_ENDPOINT,{signal:(window.rfSig?rfSig(30000):undefined),method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({voice:(spk.voiceOverride||state.azVoice||TTS_VOICE),rate:'+0%',sil:TTS_SIL_SENTENCE,silc:TTS_SIL_COMMA,sile:TTS_SIL_ENUM,text:piece})})
         .then(function(res){ if(!res.ok) throw new Error("TTS "+res.status); return res.blob(); })
         .then(function(b){ try{ ttsCachePut(key,b); }catch(e){} resolve(b); })
         .catch(reject);
@@ -3048,7 +3062,7 @@ function yunPlayJoined(text, id, startIdx){
     try{ if(spk.joinedURL) URL.revokeObjectURL(spk.joinedURL); }catch(_){}
     spk.joinedURL=fullURL;
     a.onended=null; a.onerror=null; a.ontimeupdate=null; a.onloadedmetadata=null;
-    a.loop=false; a.src=fullURL;
+    a.loop=false; yunApplyRate(a); a.src=fullURL;
     try{ if(headURL){ URL.revokeObjectURL(headURL); headURL=null; } }catch(_){}
     a.onloadedmetadata=function(){ if(my!==spk.token) return; try{ if(at>0 && isFinite(a.duration) && at<a.duration) a.currentTime=at; }catch(_){} spkPos(a); };
     a.ontimeupdate=function(){ if(my===spk.token) spkPos(a); };
@@ -3089,7 +3103,7 @@ function yunPlayJoined(text, id, startIdx){
     if(my!==spk.token) return;
     try{ headURL=URL.createObjectURL(b0); }catch(_){ return; }
     a.onended=null; a.onerror=null; a.ontimeupdate=null; a.onloadedmetadata=null;
-    a.loop=false; a.src=headURL;
+    a.loop=false; yunApplyRate(a); a.src=headURL;
     a.ontimeupdate=function(){ if(my===spk.token) spkPos(a); };
     a.onloadedmetadata=function(){ if(my===spk.token) spkPos(a); };
     a.onended=function(){ if(my!==spk.token) return; headEnded=true; if(full) swapToFull(); };
@@ -3111,7 +3125,7 @@ function ttsNetFetch(piece,key){
   return fetch(TTS_ENDPOINT,{signal:(window.rfSig?rfSig(30000):undefined),
     method:"POST",
     headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({ voice:(spk.voiceOverride||state.azVoice||TTS_VOICE), rate:yunRateAttr(), sil:TTS_SIL_SENTENCE, silc:TTS_SIL_COMMA, sile:TTS_SIL_ENUM, text:piece })
+    body:JSON.stringify({ voice:(spk.voiceOverride||state.azVoice||TTS_VOICE), rate:'+0%', sil:TTS_SIL_SENTENCE, silc:TTS_SIL_COMMA, sile:TTS_SIL_ENUM, text:piece })
   }).then(function(res){
     if(!res.ok) throw new Error("TTS HTTP "+res.status);
     return res.blob();
@@ -3121,7 +3135,7 @@ function ttsNetFetch(piece,key){
   });
 }
 function yunFetch(piece){
-  var key=(spk.voiceOverride||state.azVoice||TTS_VOICE)+"|"+yunRateAttr()+"|"+TTS_SIL_SENTENCE+"|"+TTS_SIL_COMMA+"|"+TTS_SIL_ENUM+"|"+piece;
+  var key=(spk.voiceOverride||state.azVoice||TTS_VOICE)+"|+0%|"+TTS_SIL_SENTENCE+"|"+TTS_SIL_COMMA+"|"+TTS_SIL_ENUM+"|"+piece;
   if(yun.cache[key]) return Promise.resolve(yun.cache[key]);   /* 本次工作階段記憶體快取，最快 */
   return new Promise(function(resolve){
     ttsCacheGet(key,function(blob){
@@ -3166,6 +3180,7 @@ function yunToggleChunked(text, id, startIdx){
       if(spk.idx<spk.queue.length){ yunFetch(spk.queue[spk.idx]).catch(function(){}); }
       if(spk.idx+1<spk.queue.length){ yunFetch(spk.queue[spk.idx+1]).catch(function(){}); } /* 預抓下一段，換段更順 */
       var a=yunGetAudio(); a.onended=null; a.onerror=null;
+      yunApplyRate(a);
       a.src=url;
       a.onended=function(){ if(my===spk.token) step(); };
       a.onerror=function(){ if(my===spk.token) step(); };
@@ -3369,7 +3384,7 @@ window.openSpkSettings=function(){
 };
 window.closeSpkSettings=function(){ var s=document.getElementById("spk-sheet"); if(s){s.style.display="none"; s.innerHTML="";} if(typeof spkStop==="function") spkStop(); };
 window.spkPickVoice=function(name){ state.spkVoice=name||""; saveState(); renderSpkSheet(); };
-window.spkSetRate=function(v){ state.spkRate=Number(v)||1.0; saveState(); var lbl=document.getElementById("spk-rate-lbl"); if(lbl) lbl.textContent=(state.spkRate).toFixed(2)+"×"; };
+window.spkSetRate=function(v){ state.spkRate=Number(v)||1.0; saveState(); yunRateSync(); var lbl=document.getElementById("spk-rate-lbl"); if(lbl) lbl.textContent=(state.spkRate).toFixed(2)+"×"; };
 window.spkPreview=function(){ spkToggle("Kalinaw kanimo. Kini usa ka preview sa boses. Siya kinahanglan motaas, apan ako kinahanglan mohinay. Hinaut nga panalanginan ka sa Dios sa imong pagbasa karong adlawa.","preview"); };
 window.spkSetEngine=function(e){ state.ttsEngine=(e==="native")?"native":"yun"; saveState(); if(typeof spkStop==="function") spkStop(); renderSpkSheet(); };
 window.spkToggleBg=function(){ state.spkBgPlay=!state.spkBgPlay; saveState(); try{ if(state.spkBgPlay){ if(typeof spkWakeRelease==="function") spkWakeRelease(); } else if(spk.active && !spk.paused && typeof spkWakeAcquire==="function"){ spkWakeAcquire(); } }catch(_){} if(typeof uiToast==="function") uiToast(state.spkBgPlay?"Gipadayon ang pagpatugtog sa background — mahimo nga mopahulay ang screen samtang nagatugtog":"Magpabiling mata ang screen samtang nagabasa nga makabati"); renderSpkSheet(); };
@@ -4441,12 +4456,12 @@ renderChat();
         還是不行就把這段拆成一句一句抓，只跳過真的念不出來的那一句。並記錄在 gx_ttslog 方便追查 ── */
   var TX = (function () {
     function VOICE() { try { return (typeof ttsVoiceName === 'function') ? ttsVoiceName() : (spk.voiceOverride || state.azVoice || TTS_VOICE); } catch (e) { return ''; } }
-    function key(piece) { return VOICE() + '|' + yunRateAttr() + '|' + TTS_SIL_SENTENCE + '|' + TTS_SIL_COMMA + '|' + TTS_SIL_ENUM + '|' + piece; }
+    function key(piece) { return VOICE() + '|+0%|' + TTS_SIL_SENTENCE + '|' + TTS_SIL_COMMA + '|' + TTS_SIL_ENUM + '|' + piece; }
     function log(o) { try { var L = JSON.parse(localStorage.getItem('gx_ttslog') || '[]'); o.t = new Date().toISOString().slice(5, 19); L.push(o); localStorage.setItem('gx_ttslog', JSON.stringify(L.slice(-30))); } catch (e) {} }
     function del(k) { try { ttsDBopen(function (db) { if (!db) return; try { db.transaction('audio', 'readwrite').objectStore('audio').delete(k); } catch (e) {} }); } catch (e) {} }
     function net(piece) {
       return fetch(TTS_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ voice: VOICE(), rate: yunRateAttr(), sil: TTS_SIL_SENTENCE, silc: TTS_SIL_COMMA, sile: TTS_SIL_ENUM, text: piece }) })
+        body: JSON.stringify({ voice: VOICE(), rate: '+0%', sil: TTS_SIL_SENTENCE, silc: TTS_SIL_COMMA, sile: TTS_SIL_ENUM, text: piece }) })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); });
     }
     function good(b, piece) {
@@ -4556,7 +4571,7 @@ renderChat();
         var old = url; if (old) setTimeout(function () { try { URL.revokeObjectURL(old); } catch (_) {} }, 8000);
         url = URL.createObjectURL(blob); spk.joinedURL = url;
         a.onended = null; a.onerror = null; a.ontimeupdate = null; a.onloadedmetadata = null;
-        a.loop = false; a.src = url;
+        a.loop = false; yunApplyRate(a); a.src = url;
         a.ontimeupdate = function () { if (my === spk.token) { pos(); track(); } };
         a.onloadedmetadata = function () { if (my === spk.token) pos(); };
       }
