@@ -20108,7 +20108,7 @@ window.meituShare=async function(){
   try{
     var res=await fetch(img.src); var blob=await res.blob();
     var file=new File([blob],fname,{type:"image/png"});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:"晨讀321 · 經文美圖"}); return; }
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; }
   }catch(e){}
   try{ var a=document.createElement("a"); a.href=img.src; a.download=fname; document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
 };
@@ -20338,7 +20338,7 @@ window.blessShare=async function(){
   var fname="晨讀321祝福-第"+(state.lesson?state.lesson.n:"")+"課"+ext;
   try{
     var file=new File([blessState.blob],fname,{type:type});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:"晨讀321 · 祝福"}); return; }
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; }
   }catch(e){}
   try{ var a=document.createElement("a"); a.href=blessState.url; a.download=fname; document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
 };
@@ -25215,7 +25215,7 @@ function mx_strBytes(s){const a=new Uint8Array(s.length);for(let i=0;i<s.length;
     if (!b) return saveImg();
     const f = new File([b], fileBase() + cardExt(), { type: cardMime });
     if (navigator.canShare && navigator.canShare({ files: [f] })) {
-      try { await navigator.share({ files: [f], text: sc(verseText() + (item.ref ? '\n—— ' + item.ref : '')) }); return; }
+      try { await navigator.share({ files: [f] }); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     saveImg();
