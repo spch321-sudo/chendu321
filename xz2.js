@@ -56,6 +56,8 @@
   function load() {
     if (ST) return ST;
     try { ST = JSON.parse(localStorage.getItem(LSK()) || '{}') || {}; } catch (e) { ST = {}; }
+    /* 讀者資料全家族共用（pf1230）：在任何一個 321 App 填過，其他 App 直接沿用；較新的那一份為準 */
+    try { const sh = JSON.parse(localStorage.getItem('k321.xzprofile') || 'null'); if (ST && typeof ST === 'object' && sh && Array.isArray(sh.profiles) && sh.profiles.length && (sh.t || 0) > (ST.pft || 0)) { ST.profiles = sh.profiles; ST.pfIdx = sh.pfIdx || 0; ST.pft = sh.t; } } catch (e) {}
     if (typeof ST !== 'object') ST = {};
     if (LEN_KEYS.indexOf(ST.alen) < 0) {
       let v = ''; try { v = O.legacyLen ? O.legacyLen() : ''; } catch (e) {}
@@ -64,7 +66,8 @@
     if (SKBG_KEYS.indexOf(ST.skbg) < 0) ST.skbg = 'none';
     return ST;
   }
-  function save() { try { localStorage.setItem(LSK(), JSON.stringify(ST)); } catch (e) {} try { if (O.onChange) O.onChange(); } catch (e) {} }
+  function save() { try { if (ST && Array.isArray(ST.profiles) && ST.profiles.some(p => p && Object.keys(p).some(k => p[k]))) { let sh = null; try { sh = JSON.parse(localStorage.getItem('k321.xzprofile') || 'null'); } catch (e) {} if (!sh || JSON.stringify(sh.profiles) !== JSON.stringify(ST.profiles) || (sh.pfIdx || 0) !== (ST.pfIdx || 0)) { ST.pft = Date.now(); localStorage.setItem('k321.xzprofile', JSON.stringify({ profiles: ST.profiles, pfIdx: ST.pfIdx || 0, t: ST.pft })); } } } catch (e) {}
+    try { localStorage.setItem(LSK(), JSON.stringify(ST)); } catch (e) {} try { if (O.onChange) O.onChange(); } catch (e) {} }
   X.state = () => load();
   X.aud = () => {
     let v = ''; try { v = O.aud ? O.aud.get() : load().aud; } catch (e) {}
