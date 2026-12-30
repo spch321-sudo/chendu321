@@ -1,5 +1,5 @@
 /* =====================================================================
- * 321 App 生態系（ECO321）v1 · ES5 · eco1230c
+ * 321 App 生態系（ECO321）v1 · ES5 · eco1230d
  * 讓每個 321 App 都認得彼此：
  *   ECO321.open()                 打開「更多 321 App」面板（依類別列出全部 App，點一下就過去）
  *   ECO321.related(book, ch, cb)  這一章還有甚麼可以看：cb([{name, desc, url, icon}])
@@ -7,7 +7,7 @@
  *   ECO321.arrive(fn)             別的 App 用「#ch=3」連過來時，呼叫 fn(3)（講義用）
  *   ECO321.chapterUrl(book, ch)   互動聖經某一章的網址
  *   <script src="eco321.js" data-auto>  不必改 App 的程式：自動在設定頁「檢查更新」按鈕下面放一顆「🧩 更多 321 App」
- *   <script src="eco321.js" data-auto="foot">  沒有「檢查更新」的 App：在頁面最底下放一行「🧩 更多 321 App」小連結
+ *   <script src="eco321.js" data-auto="foot">  沒有「檢查更新」的 App：在頁面最底下放「🔄 檢查更新」與「🧩 更多 321 App」兩顆小按鈕
  * 總表只有一份：bible/apps321.json（新增 App 改那一份就好）；本檔可以原樣複製到任何 App。
  * 壞了不影響宿主：全部包在 try 裡，總表抓不到就用上次存的那一份。
  * ===================================================================== */
@@ -172,6 +172,47 @@
     try { new MutationObserver(kick).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
     window.addEventListener('hashchange', kick); document.addEventListener('click', kick, true); kick();
   }
+  /* ---------- 檢查更新（給本來沒有這顆按鈕的 App）----------
+     請 Service Worker 重新比對 sw.js；有新版就等它裝好、請它接手、重新整理。
+     每個 App 的 sw.js 寫法不同：有的自己接手，有的要收到訊息才接手，所以兩種訊息都送；8 秒內沒接手就請使用者關掉重開。
+     沒有 Service Worker 的 App：直接向網路重抓這一頁再重新整理。 */
+  var updBusy = false;
+  function checkUpdate(say) {
+    say = say || function () { };
+    if (updBusy) return; updBusy = true;
+    var end = function (t) { updBusy = false; say(t); }, reloaded = false;
+    var reload = function () { if (reloaded) return; reloaded = true; say(T('正在換成新版…', '正在换成新版…', 'Updating…')); setTimeout(function () { location.reload(); }, 400); };
+    say(T('檢查中…', '检查中…', 'Checking…'));
+    try {
+      if (!('serviceWorker' in navigator)) throw 0;
+      navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (!reg) { return fresh(); }
+        var found = false;
+        var take = function (w) {
+          if (!w || found) return; found = true;
+          say(T('找到新版本，下載中…', '找到新版本，下载中…', 'New version found, downloading…'));
+          try { navigator.serviceWorker.addEventListener('controllerchange', reload); } catch (e) { }
+          var ready = function () {
+            try { w.postMessage('skip'); w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { }
+            setTimeout(function () { if (!reloaded) { if (w.state === 'activated') reload(); else end(T('新版已下載。請把 App 整個關掉再重開一次。', '新版已下载。请把 App 整个关掉再重开一次。', 'The new version is downloaded. Please close the app completely and open it again.')); } }, 8000);
+          };
+          if (w.state === 'installed' || w.state === 'activating' || w.state === 'activated') ready();
+          else w.addEventListener('statechange', function () { if (w.state === 'installed') ready(); else if (w.state === 'activated') reload(); else if (w.state === 'redundant' && !reloaded) end(T('更新沒有成功，請稍後再試。', '更新没有成功，请稍后再试。', 'The update did not finish. Please try again later.')); });
+        };
+        if (reg.waiting) return take(reg.waiting);
+        if (reg.installing) return take(reg.installing);
+        reg.addEventListener('updatefound', function () { take(reg.installing); });
+        reg.update().then(function () {
+          setTimeout(function () { if (!found) { if (reg.installing || reg.waiting) take(reg.installing || reg.waiting); else end(T('目前已是最新版本。', '目前已是最新版本。', 'You already have the latest version.')); } }, 1200);
+        }, function () { if (!found) end(T('連不上網路，請稍後再試。', '连不上网络，请稍后再试。', 'Could not connect. Please try again later.')); });
+      }, function () { fresh(); });
+    } catch (e) { fresh(); }
+    function fresh() {
+      try {
+        fetch(location.pathname + location.search, { cache: 'reload' }).then(function (r) { if (!r.ok) throw 0; reload(); }, function () { end(T('連不上網路，請稍後再試。', '连不上网络，请稍后再试。', 'Could not connect. Please try again later.')); })['catch'](function () { end(T('連不上網路，請稍後再試。', '连不上网络，请稍后再试。', 'Could not connect. Please try again later.')); });
+      } catch (e) { reload(); }
+    }
+  }
   /* 頁尾入口（data-auto="foot"）：頁面最底下一行小連結，捲到底才看得到，不擋內容 */
   function footEntry() {
     var put = function () {
@@ -183,12 +224,17 @@
         n.style.cssText = 'font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.5);border-radius:999px;padding:9px 18px;opacity:.85';
         n.textContent = '🧩 ' + T('更多 321 App', '更多 321 App', 'More 321 apps');
         n.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); n.textContent = '🧩 ' + T('更多 321 App', '更多 321 App', 'More 321 apps'); open(); });
-        w.appendChild(n); document.body.appendChild(w);
+        var u = document.createElement('button'); u.type = 'button'; u.style.cssText = n.style.cssText + ';margin:0 5px 8px';
+        n.style.cssText += ';margin:0 5px 8px';
+        u.textContent = '🔄 ' + T('檢查更新', '检查更新', 'Check for updates');
+        var msg = document.createElement('div'); msg.className = 'eco-upd-msg'; msg.setAttribute('aria-live', 'polite'); msg.style.cssText = 'min-height:1.5em;font-size:14.5px;opacity:.85;padding:2px 6px';
+        u.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); checkUpdate(function (t) { msg.textContent = t; }); });
+        w.appendChild(u); w.appendChild(n); w.appendChild(msg); document.body.appendChild(w);
       } catch (e) { }
     };
     put(); try { new MutationObserver(function () { if (!document.querySelector('.eco-foot')) put(); }).observe(document.body, { childList: true }); } catch (e) { }
   }
   function chapterUrl(book, ch) { return root() + 'bible/#/read/' + book + '/' + ch; }
-  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, version: 'eco1230c' };
+  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, version: 'eco1230d' };
   if (AUTO) { var go0 = FOOT ? footEntry : autoEntry; if (document.body) go0(); else document.addEventListener('DOMContentLoaded', go0); }
 })();
