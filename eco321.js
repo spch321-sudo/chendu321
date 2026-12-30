@@ -1,5 +1,5 @@
 /* =====================================================================
- * 321 App 生態系（ECO321）v1 · ES5 · eco1230d
+ * 321 App 生態系（ECO321）v1 · ES5 · eco1230g
  * 讓每個 321 App 都認得彼此：
  *   ECO321.open()                 打開「更多 321 App」面板（依類別列出全部 App，點一下就過去）
  *   ECO321.related(book, ch, cb)  這一章還有甚麼可以看：cb([{name, desc, url, icon}])
@@ -235,6 +235,21 @@
     put(); try { new MutationObserver(function () { if (!document.querySelector('.eco-foot')) put(); }).observe(document.body, { childList: true }); } catch (e) { }
   }
   function chapterUrl(book, ch) { return root() + 'bible/#/read/' + book + '/' + ch; }
-  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, version: 'eco1230d' };
+  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, version: 'eco1230g' };
+  /* ---------- 總入口（第二階段試作）----------
+     從總入口 App 進來時（總入口在 sessionStorage 放 hub321=1 與 hub321.url），畫面左下角放一顆「⌂」回入口。
+     不是從總入口進來的（各自加到主畫面的 App、一般瀏覽器）完全不受影響；被嵌在別的頁面裡（iframe）時也不顯示。 */
+  function hubUrl() { try { if (window.top !== window.self) return ''; if (sessionStorage.getItem('hub321') !== '1') return ''; var u = sessionStorage.getItem('hub321.url') || ''; return (/^\/[^\/]/.test(u) && location.pathname.indexOf(u.replace(/[^\/]*$/, '')) !== 0) ? u : ''; } catch (e) { return ''; } }
+  function hubHome() {
+    try {
+      var u = hubUrl(); if (!u || document.getElementById('eco-hub')) return;
+      var a = document.createElement('a'); a.id = 'eco-hub'; a.href = u; a.setAttribute('aria-label', T('回到 321 總入口', '回到 321 总入口', 'Back to 321 home'));
+      a.textContent = '⌂';
+      a.style.cssText = 'position:fixed;left:0;bottom:calc(132px + env(safe-area-inset-bottom));z-index:99980;width:30px;height:44px;display:flex;align-items:center;justify-content:center;font:700 20px/1 -apple-system,sans-serif;color:#fff;background:rgba(31,58,110,.6);border-radius:0 12px 12px 0;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent';
+      document.body.appendChild(a);
+    } catch (e) { }
+  }
+  if (document.body) hubHome(); else document.addEventListener('DOMContentLoaded', hubHome);
+  try { window.addEventListener('pageshow', hubHome); } catch (e) { }
   if (AUTO) { var go0 = FOOT ? footEntry : autoEntry; if (document.body) go0(); else document.addEventListener('DOMContentLoaded', go0); }
 })();
