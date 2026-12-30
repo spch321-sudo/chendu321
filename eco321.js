@@ -1,5 +1,5 @@
 /* =====================================================================
- * 321 App 生態系（ECO321）v1 · ES5 · eco1230n
+ * 321 App 生態系（ECO321）v1 · ES5 · eco1230q
  * 讓每個 321 App 都認得彼此：
  *   ECO321.open()                 打開「更多 321 App」面板（依類別列出全部 App，點一下就過去）
  *   ECO321.related(book, ch, cb)  這一章還有甚麼可以看：cb([{name, desc, url, icon}])
@@ -7,6 +7,7 @@
  *   ECO321.arrive(fn)             別的 App 用「#ch=3」連過來時，呼叫 fn(3)（講義用）
  *   ECO321.chapterUrl(book, ch)   互動聖經某一章的網址
  *   <script src="eco321.js" data-auto>  不必改 App 的程式：自動在設定頁「檢查更新」按鈕下面放一顆「🧩 更多 321 App」
+ *   <script src="eco321.js" data-auto="foot" data-solo>  不加入生態系的 App：只借用頁尾的「檢查更新」，沒有「更多 321 App」、不記錄、不顯示「⌂」
  *   <script src="eco321.js" data-auto="foot">  沒有「檢查更新」的 App：在頁面最底下放「🔄 檢查更新」與「🧩 更多 321 App」兩顆小按鈕
  * 總表只有一份：bible/apps321.json（新增 App 改那一份就好）；本檔可以原樣複製到任何 App。
  * 壞了不影響宿主：全部包在 try 裡，總表抓不到就用上次存的那一份。
@@ -15,7 +16,7 @@
   'use strict';
   if (window.ECO321) return;
   var LS = 'eco321.reg.v1', REG = null, loading = null, autoLang = '';
-  var AUTO = false, FOOT = false; try { AUTO = !!(document.currentScript && document.currentScript.hasAttribute('data-auto')); FOOT = AUTO && document.currentScript.getAttribute('data-auto') === 'foot'; } catch (e) { }
+  var AUTO = false, FOOT = false, SOLO = false; try { SOLO = !!(document.currentScript && document.currentScript.hasAttribute('data-solo')); } catch (e) { } try { AUTO = !!(document.currentScript && document.currentScript.hasAttribute('data-auto')); FOOT = AUTO && document.currentScript.getAttribute('data-auto') === 'foot'; } catch (e) { }
   function root() {
     if (window.ECO321_BASE) return window.ECO321_BASE;                       /* 測試或特殊網域可自訂 */
     if (/github\.io$/.test(location.hostname)) return '/';
@@ -108,7 +109,7 @@
     var mine = me().toLowerCase(), h = '';
     reg.cats.forEach(function (c) {
       var list = reg.apps.filter(function (a) { return a.cat === c.id; }); if (!list.length) return;
-      var grid = c.id === 'ot' || c.id === 'nt';
+      var grid = c.id === 'ot' || c.id === 'nt' || !!c.grid;
       h += '<div class="eco-cat"><h4>' + esc(c[lang()] || c.zh) + '</h4><div' + (grid ? ' class="eco-grid"' : '') + '>' +
         list.map(function (a) { return item(a, a.id.toLowerCase() === mine); }).join('') + '</div></div>';
     });
@@ -256,13 +257,13 @@
         u.textContent = '🔄 ' + T('檢查更新', '检查更新', 'Check for updates');
         var msg = document.createElement('div'); msg.className = 'eco-upd-msg'; msg.setAttribute('aria-live', 'polite'); msg.style.cssText = 'min-height:1.5em;font-size:14.5px;opacity:.85;padding:2px 6px';
         u.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); checkUpdate(function (t) { msg.textContent = t; }); });
-        w.appendChild(u); w.appendChild(n); w.appendChild(msg); document.body.appendChild(w);
+        w.appendChild(u); if (!SOLO) w.appendChild(n); w.appendChild(msg); document.body.appendChild(w);
       } catch (e) { }
     };
     put(); try { new MutationObserver(function () { if (!document.querySelector('.eco-foot')) put(); }).observe(document.body, { childList: true }); } catch (e) { }
   }
   function chapterUrl(book, ch) { return root() + 'bible/#/read/' + book + '/' + ch; }
-  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, recent: recent, todayHtml: todayHtml, todayDrop: todayDrop, findRefs: findRefs, version: 'eco1230n' };
+  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, recent: recent, todayHtml: todayHtml, todayDrop: todayDrop, findRefs: findRefs, version: 'eco1230q' };
   /* ---------- 接著上次（第三階段）----------
      每個 App 打開時在 localStorage 記一筆「我最近被用過」（eco321.recent：{ App 代號: 時間 }）。
      在總入口裡（同一個視窗、資料共用），空中團契首頁用 ECO321.todayHtml() 列出：今天要複習的、上次讀到的聖經、最近用過的 App。
@@ -272,7 +273,7 @@
   function track() {
     try {
       if (window.top !== window.self) return;
-      var id = me(); if (!id || !/^[\w.\-]+$/.test(id)) return;
+      var id = me(); if (!id || !/^[\w.\-]+(\/[\w.\-]+)?$/.test(id)) return;
       var o = recentMap(), ks, i; o[id] = Date.now();
       ks = Object.keys(o).sort(function (a, b) { return o[b] - o[a]; });
       for (i = 16; i < ks.length; i++) delete o[ks[i]];
@@ -338,7 +339,7 @@
           h += row(bib, nm(bib), bn ? T('接著讀：' + bn + ' 第 ' + m[2] + ' 章', '接着读：' + bn + ' 第 ' + m[2] + ' 章', 'Continue: ' + bn + ' ' + m[2]) : T('接著上次讀到的地方（第 ' + m[2] + ' 章）', '接着上次读到的地方（第 ' + m[2] + ' 章）', 'Continue where you left off (chapter ' + m[2] + ')'), root() + 'bible/' + rs.h, 'b');
         }
         list = recent().slice(0, 5);
-        list.forEach(function (r) { var a = byId(reg, r.id); if (a && !shown[a.id] && !(a === bib && rs && rs.h)) h += row(a, nm(a), ago(r.t), '', 'r'); });
+        list.forEach(function (r) { var a = byId(reg, r.id); if (a && !shown[a.id] && !(a === bib && rs && rs.h)) h += row(a, (a.pre ? (a.pre[lang()] || a.pre.zh) + ' ' : '') + nm(a), ago(r.t), '', 'r'); });
         var has = !!h;
         if (!h && !always) return cb('');
         if (!h) h = '<div class="eco-d" style="padding:4px 2px 8px">' + esc(T('讀經、講義、靈修、生活操練……全部的 321 App 都在這裡。用過的 App 之後會列在這裡，方便接著上次。', '读经、讲义、灵修、生活操练……全部的 321 App 都在这里。用过的 App 之后会列在这里，方便接着上次。', 'Bible, study notes, devotions, life practice — every 321 app is here. Apps you have used will be listed here so you can pick up where you left off.')) + '</div>';
@@ -348,7 +349,7 @@
       } catch (e) { cb(''); }
     });
   }
-  try { track(); } catch (e) { }
+  try { if (!SOLO) track(); } catch (e) { }
   /* ---------- 小智回答裡的經文出處 → 講義那一章（第四階段，不花 API 費用）----------
      回答畫好之後，在回答下面補一排小按鈕：「約翰福音講義 第 3 章」「在聖經裡讀 約翰福音 3」。
      全部在手機上比對（書卷表在總表 apps321.json 的 bk），不多送任何東西給小智。
@@ -428,7 +429,7 @@
     try { new MutationObserver(kick).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) { }
     kick();
   }
-  if (document.body) refWatch(); else document.addEventListener('DOMContentLoaded', refWatch);
+  if (!SOLO) { if (document.body) refWatch(); else document.addEventListener('DOMContentLoaded', refWatch); }
   /* ---------- 總入口（第二階段試作）----------
      從總入口 App 進來時（總入口在 sessionStorage 放 hub321=1 與 hub321.url），畫面左下角放一顆「⌂」回入口。
      不是從總入口進來的（各自加到主畫面的 App、一般瀏覽器）完全不受影響；被嵌在別的頁面裡（iframe）時也不顯示。 */
@@ -442,7 +443,6 @@
       document.body.appendChild(a);
     } catch (e) { }
   }
-  if (document.body) hubHome(); else document.addEventListener('DOMContentLoaded', hubHome);
-  try { window.addEventListener('pageshow', hubHome); } catch (e) { }
+  if (!SOLO) { if (document.body) hubHome(); else document.addEventListener('DOMContentLoaded', hubHome); try { window.addEventListener('pageshow', hubHome); } catch (e) { } }
   if (AUTO) { var go0 = FOOT ? footEntry : autoEntry; if (document.body) go0(); else document.addEventListener('DOMContentLoaded', go0); }
 })();
