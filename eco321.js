@@ -1,5 +1,5 @@
 /* =====================================================================
- * 321 App 生態系（ECO321）v1 · ES5 · eco1230q
+ * 321 App 生態系（ECO321）v1 · ES5 · eco1231c
  * 讓每個 321 App 都認得彼此：
  *   ECO321.open()                 打開「更多 321 App」面板（依類別列出全部 App，點一下就過去）
  *   ECO321.related(book, ch, cb)  這一章還有甚麼可以看：cb([{name, desc, url, icon}])
@@ -68,6 +68,14 @@
       '.eco-rel{margin:14px 0;padding:14px 16px;border-radius:14px;border:1px solid rgba(128,128,128,.3);font-size:16.5px;line-height:1.55}.eco-rel .eco-rt{font-size:14px;letter-spacing:.08em;opacity:.7;margin:0 0 6px}' +
       '#eco321 .eco-tabs{display:flex;gap:8px;margin:10px 16px 0}#eco321 .eco-tabs button{flex:1;font:inherit;font-size:16.5px;padding:10px 6px;border-radius:12px;border:1px solid #cfc9b8;background:transparent;color:inherit}#eco321 .eco-tabs button.on{background:#1f3a6e;border-color:#1f3a6e;color:#fff;font-weight:700}' +
       '#eco321 .eco-step{display:inline-block;width:1.7em;height:1.7em;line-height:1.7em;text-align:center;border-radius:50%;background:#1f3a6e;color:#fff;font-size:.9em;margin-right:8px}#eco321 .eco-sd{margin:2px 8px 6px;font-size:15px;opacity:.78}#eco321 .eco-sub{margin:10px 8px 2px;font-size:14.5px;font-weight:700;opacity:.75}#eco321 .eco-pn{margin:10px 8px 0;font-size:15px;line-height:1.6;opacity:.8}' +
+      '#eco321 .eco-hits{padding:0}#eco321 .eco-hits:empty{display:none}#eco321 .eco-hn{margin:12px 8px 4px;font-size:14.5px;font-weight:700;opacity:.75}' +
+      '#eco321 .eco-hit{display:block;padding:10px 8px;border-bottom:1px solid rgba(128,128,128,.2);text-decoration:none;color:inherit;line-height:1.5}#eco321 .eco-hit .eco-t{font-size:17.5px;font-weight:700}#eco321 .eco-hit .eco-d{font-size:14.5px;opacity:.75}#eco321 .eco-sn{font-size:15px;opacity:.9}#eco321 .eco-sn mark{background:#ffe08a;color:#222;border-radius:3px;padding:0 1px}' +
+      '#eco321 .eco-syncrow{padding:14px 4px 4px}#eco321 .eco-syncrow:empty{display:none}' +
+      '#eco-sync{position:fixed;inset:0;z-index:2147482900;background:rgba(10,14,22,.55);display:flex;align-items:flex-end;justify-content:center}' +
+      '#eco-sync .eco-sy{background:#f7f5ef;color:#1c2333;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;font:17px/1.6 -apple-system,"PingFang TC","Noto Sans TC",sans-serif}' +
+      '#eco-sync .eco-syt{display:block;font-size:21px;margin-bottom:6px}#eco-sync p{margin:8px 0}#eco-sync .eco-syok{color:#1d7a3a;font-weight:700}#eco-sync .eco-syw{background:#fff3cd;border-radius:10px;padding:10px 12px;color:#5c4400}#eco-sync .eco-sym{font-weight:700}#eco-sync .eco-d{font-size:15px;opacity:.8}' +
+      '#eco-sync button{display:block;width:100%;font:inherit;font-size:18px;font-weight:700;padding:13px;margin:9px 0 0;border-radius:13px;box-sizing:border-box}#eco-sync .eco-syb{background:#1f3a6e;color:#fff;border:0}#eco-sync .eco-syg{background:transparent;color:inherit;border:1px solid #cfc9b8}' +
+      '@media (prefers-color-scheme:dark){#eco-sync .eco-sy{background:#1d211e;color:#e8e6dd}#eco-sync .eco-syg{border-color:#444b45}#eco-sync .eco-syw{background:#4a3d12;color:#ffe9a6}}' +
       '.eco-refs{margin:10px 0 4px;font-size:15px;line-height:1.5}.eco-refs b{display:block;font-size:13.5px;letter-spacing:.06em;opacity:.7;margin-bottom:5px;font-weight:600}.eco-refs a{display:inline-block;margin:0 7px 7px 0;padding:7px 12px;border-radius:999px;border:1px solid rgba(128,128,128,.45);text-decoration:none;color:inherit;background:rgba(128,128,128,.08)}' +
       '.eco-rel .eco-row{display:flex;align-items:center}.eco-rel .eco-row a{flex:1;min-width:0}.eco-rel .eco-del{font:inherit;font-size:17px;flex:0 0 42px;width:42px;height:42px;border:0;background:transparent;color:inherit;opacity:.5;-webkit-tap-highlight-color:transparent}' +
       '.eco-rel a{display:flex;align-items:center;gap:11px;padding:8px 2px;text-decoration:none;color:inherit}.eco-rel img{width:38px;height:38px;border-radius:9px;flex:0 0 38px;object-fit:cover}.eco-rel .eco-t{font-weight:700}.eco-rel .eco-d{font-size:14px;opacity:.75}.eco-rel .eco-more{display:block;margin-top:6px;font:inherit;font-size:15.5px;padding:9px 14px;border-radius:999px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit}';
@@ -101,7 +109,7 @@
     return h;
   }
   function paint(reg) {
-    var box = document.querySelector('#eco321 .eco-bd'); if (!box) return;
+    var box = document.querySelector('#eco321 .eco-list'); if (!box) return;
     var tabs = document.querySelector('#eco321 .eco-tabs'), v = viewNow();
     if (tabs) { if (reg && reg.path && reg.path.length) { tabs.style.display = ''; var bs = tabs.querySelectorAll('button'), bi; for (bi = 0; bi < bs.length; bi++) bs[bi].className = bs[bi].getAttribute('data-v') === v ? 'on' : ''; } else { tabs.style.display = 'none'; v = 'cat'; } }
     if (reg && v === 'path' && reg.path && reg.path.length) { box.innerHTML = paintPath(reg, me().toLowerCase()); return; }
@@ -124,18 +132,196 @@
       cats[i].style.display = any ? '' : 'none';
     }
   }
-  function open() {
+  /* ---------- 雲端備份（321 共用帳號）----------
+     給還沒有自己備份外掛（k321acct-addon.js）的 App 用的通用備份：
+       ‧ 這個 App 寫過哪些 localStorage 的鍵，由 setItem 的包裝記下來（sync321.keys），備份就備這些鍵
+       ‧ 登入共用帳號後自動加密備份到 K321ACCT 的位置 'eco:<App 代號>'；內容在手機上先加密才上傳
+       ‧ 取回一律要使用者按確認；蓋掉之前，這支手機原本的資料先留一份在 sync321.bak.<App 代號>
+     要不要開放由總表決定：apps321.json 的 sync 是 App 代號陣列，或 "*"（全部）。沒列到的 App 完全不動。 */
+  var SK = 'sync321.keys', SKIP = /^(eco321\.|k321|sync321\.|hub321|cr_|eco-|__)/, syncSet = {}, syncDirty = 0, syncTm = 0, syncBusy = false, syncLock = null;
+  function syncId() { return me(); }
+  function syncOn(reg) { try { if (SOLO || window.top !== window.self) return false; if (document.querySelector('script[src*="k321acct-addon"]')) return false; var s = reg && reg.sync, id = syncId().toLowerCase(), i; if (!s || !id) return false; if (s === '*') return true; for (i = 0; i < s.length; i++) if (String(s[i]).toLowerCase() === id) return true; } catch (e) { } return false; }
+  function syncKeys() { try { var o = JSON.parse(localStorage.getItem(SK) || '{}'); return (o && o[syncId()]) || []; } catch (e) { return []; } }
+  function syncSaveKeys() { try { var o = JSON.parse(localStorage.getItem(SK) || '{}') || {}, cur = o[syncId()] || [], m = {}, i, k; for (i = 0; i < cur.length; i++) m[cur[i]] = 1; for (k in syncSet) if (syncSet.hasOwnProperty(k)) m[k] = 1; o[syncId()] = Object.keys(m).slice(0, 400); _set.call(localStorage, SK, JSON.stringify(o)); } catch (e) { } }
+  var _set = null;
+  try {
+    _set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      try { if (syncLock && this === window.localStorage && syncLock[k]) return; } catch (e) { }      /* 剛取回備份、等重新載入的這一小段時間，不讓 App 離開前的存檔把取回的資料蓋掉 */
+      try { if (this === window.localStorage && typeof k === 'string' && !SKIP.test(k) && !syncSet[k]) { syncSet[k] = 1; clearTimeout(syncTm); syncTm = setTimeout(syncSaveKeys, 1500); } if (this === window.localStorage) syncDirty = 1; } catch (e) { }
+      return _set.apply(this, arguments);
+    };
+  } catch (e) { }
+  function syncStore() { var ks = syncKeys(), st = {}, i, v, n = 0; for (i = 0; i < ks.length; i++) { try { v = localStorage.getItem(ks[i]); } catch (e) { v = null; } if (v != null) { st[ks[i]] = v; n += v.length; } } return { store: st, size: n, count: Object.keys(st).length }; }
+  function acct(cb) {            /* 載入共用帳號模組（321管家那裡的一份） */
+    if (window.K321ACCT) return cb(window.K321ACCT);
+    try { var sc = document.createElement('script'); sc.src = root() + '321steward/k321acct.js?v=ac1111'; sc.onload = function () { cb(window.K321ACCT || null); }; sc.onerror = function () { cb(null); }; document.head.appendChild(sc); } catch (e) { cb(null); }
+  }
+  function hasAcct() { try { var a = JSON.parse(localStorage.getItem('k321_acct') || 'null'); return !!(a && a.id && a.key && a.sec); } catch (e) { return false; } }
+  function syncAt() { try { return (JSON.parse(localStorage.getItem('k321_acct_at') || '{}'))['eco:' + syncId()] || 0; } catch (e) { return 0; } }
+  function syncNow(cb) {
+    cb = cb || function () { };
+    if (syncBusy) return cb('busy'); if (!hasAcct()) return cb('noacct');
+    var d = syncStore(); if (!d.count) return cb('empty'); if (d.size > 1500000) return cb('big');
+    syncBusy = true;
+    acct(function (A) { if (!A) { syncBusy = false; return cb('net'); } A.put('eco:' + syncId(), { v: 1, at: Date.now(), app: syncId(), store: d.store }, function (err) { syncBusy = false; if (!err) syncDirty = 0; cb(err || ''); }); });
+  }
+  function syncErr(e) {
+    if (e === 'empty') return T('這個 App 還沒有可以備份的資料。先用一下再備份。', '这个 App 还没有可以备份的资料。先用一下再备份。', 'Nothing to back up yet. Use the app first.');
+    if (e === 'big') return T('資料太大，無法備份。', '资料太大，无法备份。', 'The data is too large to back up.');
+    if (e === 'net' || e === 'busy') return T('現在連不上，請稍後再試。', '现在连不上，请稍后再试。', 'Could not connect. Please try again later.');
+    if (e === 'gone') return T('雲端還沒有這個 App 的備份。', '云端还没有这个 App 的备份。', 'There is no cloud backup for this app yet.');
+    if (e === 'key' || e === 'fmt') return T('這份備份解不開，可能不是同一組帳號碼。', '这份备份解不开，可能不是同一组账号码。', 'This backup cannot be opened; it may belong to a different account code.');
+    return T('沒有成功（', '没有成功（', 'Failed (') + e + T('）', '）', ')');
+  }
+  function fmtTime(t) { try { return new Date(t).toLocaleString(); } catch (e) { return ''; } }
+  function syncClose() { var e = document.getElementById('eco-sync'); if (e) e.parentNode.removeChild(e); }
+  function syncOpen(found) {       /* found：{store, at}＝自動發現雲端有備份時帶進來，直接問要不要取回 */
+    try {
+      css(); syncClose();
+      var w = document.createElement('div'); w.id = 'eco-sync'; document.body.appendChild(w);
+      var msg = '', pend = found || null;
+      var paint = function () {
+        var h = '<div class="eco-sy" role="dialog" aria-modal="true"><b class="eco-syt">🔑 ' + esc(T('雲端備份', '云端备份', 'Cloud backup')) + '</b>';
+        if (pend) {
+          h += '<p>' + esc(T('雲端有這個 App 的備份（' + fmtTime(pend.at) + '，' + Object.keys(pend.store).length + ' 項資料）。', '云端有这个 App 的备份（' + fmtTime(pend.at) + '，' + Object.keys(pend.store).length + ' 项资料）。', 'A cloud backup of this app was found (' + fmtTime(pend.at) + ', ' + Object.keys(pend.store).length + ' items).')) + '</p>' +
+            '<p class="eco-syw">' + esc(T('取回之後，這支手機上這個 App 現在的筆記、畫線與進度，會換成備份裡的內容。', '取回之后，这支手机上这个 App 现在的笔记、画线与进度，会换成备份里的内容。', 'Restoring replaces this app’s current notes, highlights and progress on this phone with the backup.')) + '</p>' +
+            '<button type="button" data-k="apply" class="eco-syb">' + esc(T('取回這份備份', '取回这份备份', 'Restore this backup')) + '</button><button type="button" data-k="skip" class="eco-syg">' + esc(T('不用，保留手機上的', '不用，保留手机上的', 'No, keep what is on this phone')) + '</button>';
+        } else if (!hasAcct()) {
+          h += '<p>' + esc(T('用一組「321 共用帳號」把這個 App 的筆記、畫線、進度與複習卡加密備份到雲端；換手機或重新安裝時，登入同一組帳號碼就能取回。', '用一组「321 共用账号」把这个 App 的笔记、画线、进度与复习卡加密备份到云端；换手机或重新安装时，登录同一组账号码就能取回。', 'Use a 321 Account to keep an encrypted cloud backup of this app’s notes, highlights, progress and review cards. Sign in with the same code on a new phone to restore.')) + '</p>' +
+            '<button type="button" data-k="acct" class="eco-syb">' + esc(T('建立或登入共用帳號', '建立或登录共用账号', 'Create or sign in')) + '</button>';
+        } else {
+          var at = syncAt(), d = syncStore();
+          h += '<p class="eco-syok">✓ ' + esc(T('已登入共用帳號', '已登录共用账号', 'Signed in')) + '</p><p>' + esc(at ? T('上次備份：', '上次备份：', 'Last backup: ') + fmtTime(at) : T('這個 App 還沒有備份過。', '这个 App 还没有备份过。', 'This app has not been backed up yet.')) + '</p>' +
+            '<p class="eco-d">' + esc(T('登入後會自動備份；資料先在手機上加密才上傳。目前有 ' + d.count + ' 項資料。', '登录后会自动备份；资料先在手机上加密才上传。目前有 ' + d.count + ' 项资料。', 'Backups run automatically; data is encrypted on this phone before upload. ' + d.count + ' items now.')) + '</p>' +
+            '<button type="button" data-k="now" class="eco-syb">' + esc(T('立即備份', '立即备份', 'Back up now')) + '</button><button type="button" data-k="get" class="eco-syg">' + esc(T('從雲端取回', '从云端取回', 'Restore from the cloud')) + '</button><button type="button" data-k="acct" class="eco-syg">' + esc(T('帳號碼與登出', '账号码与登出', 'Account code / sign out')) + '</button>';
+        }
+        if (msg) h += '<p class="eco-sym">' + esc(msg) + '</p>';
+        w.innerHTML = h + '<button type="button" data-k="close" class="eco-syg">' + esc(T('關閉', '关闭', 'Close')) + '</button></div>';
+      };
+      w.addEventListener('click', function (e) {
+        if (e.target === w) return syncClose();
+        var k = e.target && e.target.getAttribute && e.target.getAttribute('data-k'); if (!k) return;
+        if (k === 'close') return syncClose();
+        if (k === 'skip') { pend = null; msg = ''; return paint(); }
+        if (k === 'acct') { msg = T('請稍候…', '请稍候…', 'One moment…'); paint(); return acct(function (A) { if (!A) { msg = syncErr('net'); return paint(); } msg = ''; syncClose(); A.open({ lang: lang(), onChange: function (kind) { try { A.close(); } catch (x) { } if (kind === 'logout') return syncOpen(); if (kind === 'create') return syncNow(function () { syncOpen(); }); syncFind(true); } }); }); }
+        if (k === 'now') { msg = T('備份中…', '备份中…', 'Backing up…'); paint(); return syncNow(function (err) { msg = err ? syncErr(err) : T('備份好了。', '备份好了。', 'Backed up.'); paint(); }); }
+        if (k === 'get') { msg = T('查看雲端…', '查看云端…', 'Checking the cloud…'); paint(); return acct(function (A) { if (!A) { msg = syncErr('net'); return paint(); } A.fetch('eco:' + syncId(), function (err, o) { if (err || !o || !o.store) { msg = syncErr(err || 'gone'); return paint(); } msg = ''; pend = { store: o.store, at: o.at || 0 }; paint(); }); }); }
+        if (k === 'apply' && pend) {
+          try {
+            var cur = syncStore(); if (cur.count) _set.call(localStorage, 'sync321.bak.' + syncId(), JSON.stringify({ at: Date.now(), store: cur.store }));
+          } catch (x) { }
+          try { var kk, n = 0; for (kk in pend.store) if (pend.store.hasOwnProperty(kk) && !SKIP.test(kk)) { _set.call(localStorage, kk, pend.store[kk]); syncSet[kk] = 1; n++; } syncSaveKeys(); try { var m = JSON.parse(localStorage.getItem('k321_acct_at') || '{}'); m['eco:' + syncId()] = Date.now(); _set.call(localStorage, 'k321_acct_at', JSON.stringify(m)); } catch (x) { } w.innerHTML = '<div class="eco-sy"><p>' + esc(T('已取回 ' + n + ' 項資料，重新載入中…', '已取回 ' + n + ' 项资料，重新载入中…', n + ' items restored. Reloading…')) + '</p></div>'; syncLock = {}; for (kk in pend.store) if (pend.store.hasOwnProperty(kk)) syncLock[kk] = 1; setTimeout(function () { location.reload(); }, 700); } catch (x) { msg = syncErr('net'); paint(); }
+        }
+      });
+      paint();
+    } catch (e) { }
+  }
+  function syncFind(force) {       /* 登入著、這個 App 在這支手機上還沒有資料（或剛登入）→ 看雲端有沒有備份，有就問要不要取回 */
+    acct(function (A) {
+      if (!A || !A.get()) return;
+      A.fetch('eco:' + syncId(), function (err, o) {
+        if (!err && o && o.store && Object.keys(o.store).length) { if (force || !syncKeys().length) return syncOpen({ store: o.store, at: o.at || 0 }); }
+        else if (force) syncNow(function () { syncOpen(); });
+      });
+    });
+  }
+  function syncBoot() {
+    load(function (reg) {
+      try {
+        if (!syncOn(reg) || !hasAcct()) return;
+        var asked = 0; try { asked = sessionStorage.getItem('sync321.asked.' + syncId()); } catch (e) { }
+        if (!syncKeys().length && !asked) { try { sessionStorage.setItem('sync321.asked.' + syncId(), '1'); } catch (e) { } setTimeout(function () { syncFind(false); }, 3500); }
+        setTimeout(function () { if (syncKeys().length && Date.now() - syncAt() > 10 * 60000) syncNow(); }, 8000);
+        document.addEventListener('visibilitychange', function () { try { if (document.visibilityState === 'hidden' && syncDirty && syncKeys().length && Date.now() - syncAt() > 3 * 60000) syncNow(); } catch (e) { } });
+      } catch (e) { }
+    });
+  }
+  try { if (document.body) syncBoot(); else document.addEventListener('DOMContentLoaded', syncBoot); } catch (e) { }
+  /* ---------- 跨 App 搜尋內容 ----------
+     索引 search321.json（互動聖經那裡的一份，約 1MB，第一次搜尋才下載，之後留在記憶體）：66 卷講義每一章、點心系每一課、落實321、教會歷史。
+     比對在「簡體」空間做（索引附的 ts 是繁→簡單字對照），所以打繁體或簡體都找得到。多個詞用空白隔開＝每個詞都要有。 */
+  var SI = null, siLoading = null, hitTm = 0, hitSeq = 0;
+  function t2s(x) { var m = SI && SI.map, o = '', i, c; x = String(x || ''); if (!m) return x; for (i = 0; i < x.length; i++) { c = x.charAt(i); o += m[c] || c; } return o; }
+  function loadSearch(cb) {
+    if (SI) return cb(SI);
+    if (siLoading) { siLoading.push(cb); return; }
+    siLoading = [cb];
+    var done = function (v) { var q = siLoading || []; siLoading = null; SI = v; for (var i = 0; i < q.length; i++) try { q[i](v); } catch (e) { } };
+    try {
+      var x = new XMLHttpRequest(); x.open('GET', root() + 'bible/search321.json'); x.timeout = 30000;
+      x.onload = function () {
+        try {
+          var j = JSON.parse(x.responseText), m = {}, i, ts = j.ts || '';
+          for (i = 0; i + 1 < ts.length; i += 2) m[ts.charAt(i)] = ts.charAt(i + 1);
+          var si = { map: m, items: j.items || [], n: [] }; SI = si;
+          for (i = 0; i < si.items.length; i++) si.n.push([t2s(si.items[i][2]).toLowerCase(), t2s(si.items[i][3]).toLowerCase()]);
+          done(si);
+        } catch (e) { SI = null; done(null); }
+      };
+      x.onerror = x.ontimeout = function () { done(null); };
+      x.send();
+    } catch (e) { done(null); }
+  }
+  function searchAll(q, cb, max) {      /* cb([{a, n, title, text, url, at}])；找不到索引時 cb(null) */
+    load(function (reg) {
+      loadSearch(function (si) {
+        if (!si || !reg) return cb(null);
+        var terms = t2s(String(q || '').trim()).toLowerCase().split(/\s+/).filter(function (w) { return w; }), out = [], i, j, tn, xn, ok, sc, a, it;
+        if (!terms.length) return cb([]);
+        for (i = 0; i < si.items.length; i++) {
+          tn = si.n[i][0]; xn = si.n[i][1]; ok = 1; sc = 0;
+          for (j = 0; j < terms.length; j++) { if (tn.indexOf(terms[j]) >= 0) sc += 10; else if (xn.indexOf(terms[j]) >= 0) sc += 1; else { ok = 0; break; } }
+          if (!ok) continue;
+          it = si.items[i]; a = byId(reg, it[0]); if (!a) continue;
+          out.push({ a: a, n: it[1], title: it[2], text: it[3], url: urlOf(a) + (it[4] || ''), sc: sc, at: xn.indexOf(terms[0]), i: i });
+        }
+        out.sort(function (x, y) { return y.sc - x.sc || x.i - y.i; });
+        cb(out.slice(0, max || 40), out.length);
+      });
+    });
+  }
+  function hitHtml(h, term) {
+    var zs = lang() === 'zs', show = function (x) { return zs ? t2s(x) : x; }, isBook = false, k;
+    for (k in (REG && REG.books) || {}) if (REG.books[k] === h.a.id) { isBook = true; break; }
+    var unit = isBook ? T('第 ' + h.n + ' 章', '第 ' + h.n + ' 章', 'ch. ' + h.n) : T('第 ' + h.n + ' 課', '第 ' + h.n + ' 课', 'no. ' + h.n), sn = '';
+    if (h.at >= 0 && term) {        /* 內文命中：切出前後一小段（簡體空間的位置與原文字數相同，因為是一對一換字） */
+      var a0 = Math.max(0, h.at - 14), b0 = Math.min(h.text.length, h.at + term.length + 26);
+      sn = (a0 > 0 ? '…' : '') + esc(show(h.text.slice(a0, h.at))) + '<mark>' + esc(show(h.text.slice(h.at, h.at + term.length))) + '</mark>' + esc(show(h.text.slice(h.at + term.length, b0))) + (b0 < h.text.length ? '…' : '');
+    }
+    return '<a class="eco-hit" href="' + esc(h.url) + '"><span class="eco-t">' + esc(show(h.title)) + '</span><br><span class="eco-d">' + esc(nm(h.a)) + ' · ' + esc(unit) + '</span>' + (sn ? '<br><span class="eco-sn">' + sn + '</span>' : '') + '</a>';
+  }
+  function showHits(q) {
+    var box = document.querySelector('#eco321 .eco-hits'); if (!box) return;
+    q = String(q || '').trim();
+    var long = /[\u3400-\u9fff]/.test(q) ? q.length >= 2 : q.length >= 3;
+    if (!long) { box.innerHTML = ''; return; }
+    var seq = ++hitSeq;
+    if (!SI) box.innerHTML = '<p class="eco-hn">' + esc(T('正在準備搜尋…', '正在准备搜索…', 'Preparing search…')) + '</p>';
+    searchAll(q, function (list, total) {
+      if (seq !== hitSeq) return;
+      var b2 = document.querySelector('#eco321 .eco-hits'); if (!b2) return;
+      if (!list) { b2.innerHTML = '<p class="eco-hn">' + esc(T('現在連不上，只能找 App 名稱。', '现在连不上，只能找 App 名称。', 'Offline: only app names can be searched.')) + '</p>'; return; }
+      if (!list.length) { b2.innerHTML = '<p class="eco-hn">' + esc(T('內容裡找不到「' + q + '」。', '内容里找不到「' + q + '」。', 'Nothing found for “' + q + '”.')) + '</p>'; return; }
+      var term = t2s(q.split(/\s+/)[0]).toLowerCase();
+      b2.innerHTML = '<p class="eco-hn">' + esc(T('內容裡找到 ' + total + ' 處' + (total > list.length ? '，先列前 ' + list.length + ' 處' : ''), '内容里找到 ' + total + ' 处' + (total > list.length ? '，先列前 ' + list.length + ' 处' : ''), total + ' matches' + (total > list.length ? ', showing ' + list.length : ''))) + '</p>' +
+        list.map(function (h) { return hitHtml(h, term); }).join('');
+    }, 40);
+  }
+  function open(focus) {
     try {
       css(); close();
       var w = document.createElement('div'); w.id = 'eco321';
       w.innerHTML = '<div class="eco-sh" role="dialog" aria-modal="true"><div class="eco-hd"><b>' + esc(T('更多 321 App', '更多 321 App', 'More 321 apps')) + '</b><button class="eco-x" type="button">' + esc(T('關閉', '关闭', 'Close')) + '</button></div>' +
-        '<input class="eco-q" type="search" placeholder="' + esc(T('找 App：輸入名稱或書卷', '找 App：输入名称或书卷', 'Find an app: type a name or a book')) + '">' +
+        '<input class="eco-q" type="search" placeholder="' + esc(T('搜尋：App 名稱、書卷，或內容（例：饒恕）', '搜索：App 名称、书卷，或内容（例：饶恕）', 'Search: an app, a book, or a topic')) + '">' +
         '<div class="eco-tabs" style="display:none"><button type="button" data-v="cat">' + esc(T('依類別', '依类别', 'By category')) + '</button><button type="button" data-v="path">' + esc(T('成長路徑', '成长路径', 'Growth path')) + '</button></div>' +
-        '<div class="eco-bd"><p class="eco-none">…</p></div></div>';
+        '<div class="eco-bd"><div class="eco-list"><p class="eco-none">…</p></div><div class="eco-hits"></div><div class="eco-syncrow"></div></div></div>';
       w.addEventListener('click', function (e) { if (e.target === w || (e.target.className || '') === 'eco-x') close(); var tv = e.target && e.target.getAttribute && e.target.getAttribute('data-v'); if (tv && e.target.parentNode && e.target.parentNode.className === 'eco-tabs') setView(tv); });
       document.body.appendChild(w);
-      w.querySelector('.eco-q').addEventListener('input', function () { filter(this.value); });
+      w.querySelector('.eco-q').addEventListener('input', function () { var v = this.value; filter(v); clearTimeout(hitTm); hitTm = setTimeout(function () { showHits(v); }, 280); });
+      if (focus === 1) setTimeout(function () { try { w.querySelector('.eco-q').focus(); } catch (e) { } }, 60);
       load(paint);
+      load(function (reg) { try { var r0 = document.querySelector('#eco321 .eco-syncrow'); if (r0 && syncOn(reg)) r0.innerHTML = '<button type="button" class="eco-more" onclick="ECO321.sync()">🔑 ' + esc(T('雲端備份這個 App 的資料', '云端备份这个 App 的资料', 'Back up this app to the cloud')) + '</button>'; } catch (e) { } });
     } catch (e) { }
   }
   /* 這一章還有：依書卷找講義（直接到那一章）、概論、導讀 */
@@ -263,7 +449,7 @@
     put(); try { new MutationObserver(function () { if (!document.querySelector('.eco-foot')) put(); }).observe(document.body, { childList: true }); } catch (e) { }
   }
   function chapterUrl(book, ch) { return root() + 'bible/#/read/' + book + '/' + ch; }
-  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, recent: recent, todayHtml: todayHtml, todayDrop: todayDrop, findRefs: findRefs, version: 'eco1230q' };
+  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, recent: recent, todayHtml: todayHtml, todayDrop: todayDrop, findRefs: findRefs, search: searchAll, sync: syncOpen, syncNow: syncNow, version: 'eco1231c' };
   /* ---------- 接著上次（第三階段）----------
      每個 App 打開時在 localStorage 記一筆「我最近被用過」（eco321.recent：{ App 代號: 時間 }）。
      在總入口裡（同一個視窗、資料共用），空中團契首頁用 ECO321.todayHtml() 列出：今天要複習的、上次讀到的聖經、最近用過的 App。
@@ -288,19 +474,17 @@
     var d = Math.round(m / 1440); return d + T(' 天前', ' 天前', ' d ago');
   }
   function today8() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
-  function dueReviews(reg) {          /* 各卷講義「記在心裡」今天到期的複習卡 */
-    var out = [], i, k, m, S, c, n, id, t = today8(), a;
-    try {
-      for (i = 0; i < localStorage.length; i++) {
-        k = localStorage.key(i) || ''; m = k.match(/^r321\.([\w\-]+)\.v1$/); if (!m) continue;
-        try { S = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { S = null; }
-        c = S && S.mem && S.mem.cards; if (!c) continue;
-        n = 0; for (id in c) if (c.hasOwnProperty(id) && c[id] && c[id].due && c[id].due <= t) n++;
-        if (!n) continue;
-        a = byId(reg, '321-' + m[1]) || byId(reg, '321' + m[1]); if (a) out.push({ a: a, n: n });
-      }
-    } catch (e) { }
-    return out;
+  function dueReviews(reg) {          /* 各卷講義「記在心裡」今天到期的複習卡：各卷的 mem321.js 把到期日統計寫在 eco321.due（{ App 代號: { 日期: 張數 } }） */
+    var out = [], o = {}, t = today8(), id, d, n, a;
+    try { o = JSON.parse(localStorage.getItem('eco321.due') || '{}') || {}; } catch (e) { o = {}; }
+    for (id in o) {
+      if (!o.hasOwnProperty(id) || !o[id]) continue;
+      n = 0; for (d in o[id]) if (o[id].hasOwnProperty(d) && d <= t) n += (+o[id][d] || 0);
+      if (!n) continue;
+      a = byId(reg, id); if (a) out.push({ a: a, n: n });
+    }
+    out.sort(function (x, y) { return y.n - x.n; });
+    return out.slice(0, 4);
   }
   function byId(reg, id) { var i; id = String(id).toLowerCase(); for (i = 0; i < reg.apps.length; i++) if (reg.apps[i].id.toLowerCase() === id) return reg.apps[i]; return null; }
   var todayAlways = false;
@@ -345,6 +529,7 @@
         if (!h) h = '<div class="eco-d" style="padding:4px 2px 8px">' + esc(T('讀經、講義、靈修、生活操練……全部的 321 App 都在這裡。用過的 App 之後會列在這裡，方便接著上次。', '读经、讲义、灵修、生活操练……全部的 321 App 都在这里。用过的 App 之后会列在这里，方便接着上次。', 'Bible, study notes, devotions, life practice — every 321 app is here. Apps you have used will be listed here so you can pick up where you left off.')) + '</div>';
         css();
         cb('<div class="eco-rel eco-today"><p class="eco-rt">' + esc(has ? T('接著上次', '接着上次', 'Pick up where you left off') : T('321 App 生態系', '321 App 生态系', '321 apps')) + '</p>' + h +
+          '<button type="button" class="eco-more" onclick="ECO321.open(1)">🔎 ' + esc(T('搜尋全部 321 App 的內容', '搜索全部 321 App 的内容', 'Search across all 321 apps')) + '</button>' +
           '<button type="button" class="eco-more" onclick="ECO321.open()">🧩 ' + esc(T('全部 321 App', '全部 321 App', 'All 321 apps')) + '</button></div>');
       } catch (e) { cb(''); }
     });
